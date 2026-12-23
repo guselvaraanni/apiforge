@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" role="img" aria-labelledby="title desc">
+  <title id="title">APIForge system architecture</title>
+  <desc id="desc">Developers authenticate with JWT. Client applications call the API gateway with an API key. Django apps handle identity, access, keys, routing, rate limits, and analytics against PostgreSQL.</desc>
+
+  <rect width="1200" height="760" fill="#f8fafc"/>
+  <text x="40" y="42" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="700" fill="#0f172a">APIForge - System Architecture</text>
+  <text x="40" y="68" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#475569">Centralized API management platform. JWT for humans. API keys for client applications. No outbound proxying.</text>
+
+  <!-- Clients -->
+  <rect x="40" y="96" width="1120" height="118" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="56" y="122" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#1d4ed8">CLIENTS</text>
+
+  <rect x="56" y="136" width="240" height="60" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="176" y="162" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#0f172a">Developer / Admin</text>
+  <text x="176" y="180" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">JWT  Authorization: Bearer</text>
+
+  <rect x="320" y="136" width="260" height="60" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
+  <text x="450" y="162" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#0f172a">Client Application</text>
+  <text x="450" y="180" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">API Key  X-API-Key</text>
+
+  <rect x="604" y="136" width="260" height="60" rx="8" fill="#fff7ed" stroke="#fdba74"/>
+  <text x="734" y="162" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#0f172a">OpenAPI / Docs</text>
+  <text x="734" y="180" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">drf-spectacular schema</text>
+
+  <rect x="888" y="136" width="248" height="60" rx="8" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text x="1012" y="162" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#0f172a">Health check</text>
+  <text x="1012" y="180" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">GET /api/v1/health</text>
+
+  <!-- Django API layer -->
+  <rect x="40" y="238" width="1120" height="286" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="56" y="264" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#1d4ed8">DJANGO + DJANGO REST FRAMEWORK</text>
+
+  <rect x="56" y="280" width="168" height="88" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="140" y="316" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#0f172a">developers</text>
+  <text x="140" y="336" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">register, login,</text>
+  <text x="140" y="352" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">profile, roles</text>
+
+  <rect x="236" y="280" width="168" height="88" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="320" y="316" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#0f172a">applications</text>
+  <text x="320" y="336" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">create, list, update,</text>
+  <text x="320" y="352" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">ownership</text>
+
+  <rect x="416" y="280" width="168" height="88" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="500" y="316" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#0f172a">api_registry</text>
+  <text x="500" y="336" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">Products, Customers,</text>
+  <text x="500" y="352" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">Orders catalog</text>
+
+  <rect x="596" y="280" width="168" height="88" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="680" y="316" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#0f172a">api_access</text>
+  <text x="680" y="336" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">requests, approve,</text>
+  <text x="680" y="352" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">reject, revoke</text>
+
+  <rect x="776" y="280" width="168" height="88" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="860" y="316" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#0f172a">api_keys</text>
+  <text x="860" y="336" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">generate, hash,</text>
+  <text x="860" y="352" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">revoke, regenerate</text>
+
+  <rect x="956" y="280" width="180" height="88" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
+  <text x="1046" y="316" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#0f172a">gateway</text>
+  <text x="1046" y="336" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">validate key, access,</text>
+  <text x="1046" y="352" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">limits, dispatch</text>
+
+  <rect x="56" y="388" width="348" height="108" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="230" y="424" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#0f172a">Internal API handlers</text>
+  <text x="230" y="448" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">/gateway/products   /gateway/customers   /gateway/orders</text>
+  <text x="230" y="470" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">Sample Product, Customer, and Order records in PostgreSQL</text>
+
+  <rect x="420" y="388" width="348" height="108" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="594" y="424" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#0f172a">Rate limiting</text>
+  <text x="594" y="448" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">Database-backed fixed window</text>
+  <text x="594" y="470" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">select_for_update on request counters</text>
+
+  <rect x="784" y="388" width="352" height="108" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="960" y="424" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#0f172a">analytics</text>
+  <text x="960" y="448" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">Usage logs, overview, per-app, per-API</text>
+  <text x="960" y="470" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">Aggregations over APIUsageLog</text>
+
+  <!-- Data layer -->
+  <rect x="40" y="548" width="1120" height="168" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="56" y="574" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#1d4ed8">DATA AND CROSS-CUTTING CONCERNS</text>
+
+  <rect x="56" y="592" width="250" height="96" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="181" y="632" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#0f172a">PostgreSQL</text>
+  <text x="181" y="654" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">Django ORM + migrations</text>
+  <text x="181" y="674" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">Indexes, constraints, locks</text>
+
+  <rect x="322" y="592" width="250" height="96" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="447" y="632" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#0f172a">Security</text>
+  <text x="447" y="654" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">Hashed passwords and API keys</text>
+  <text x="447" y="674" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">Ownership + role checks</text>
+
+  <rect x="588" y="592" width="250" height="96" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="713" y="632" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#0f172a">Logging</text>
+  <text x="713" y="654" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">Request outcomes, errors</text>
+  <text x="713" y="674" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">Never log raw API keys</text>
+
+  <rect x="854" y="592" width="282" height="96" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="995" y="632" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#0f172a">Tests</text>
+  <text x="995" y="654" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">pytest-django</text>
+  <text x="995" y="674" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">Auth, keys, gateway, limits</text>
+</svg>
