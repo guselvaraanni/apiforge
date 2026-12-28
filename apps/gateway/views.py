@@ -1,8 +1,11 @@
+import time
+
 from django.shortcuts import get_object_or_404
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.analytics.services import record_usage
 from apps.applications.models import DeveloperApplication
 from apps.applications.permissions import IsApplicationOwnerOrAdmin
 from apps.developers.permissions import IsAdminRole
@@ -17,8 +20,20 @@ class GatewayDispatchView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request, api_slug):
+        started = time.perf_counter()
+        application = None
+        registered_api = None
+        api_key = None
         try:
-            payload, headers = dispatch_gateway_request(request=request, api_slug=api_slug)
+            result = dispatch_gateway_request(request=request, api_slug=api_slug)
+            response = Response(result["payload"])
+            for header, value in result["headers"].items():
+                response[header] = value
+            application = result["application"]
+            registered_api = result["registered_api"]
+            api_key = result["api_key"]
+            error_code = ""
+            success = True
         except GatewayError as exc:
             response = Response(
                 {"error": {"code": exc.code, "message": exc.message}},
@@ -26,11 +41,23 @@ class GatewayDispatchView(APIView):
             )
             for header, value in exc.headers.items():
                 response[header] = value
-            return response
+            application = exc.application
+            registered_api = exc.registered_api
+            api_key = exc.api_key
+            error_code = exc.code
+            success = False
 
-        response = Response(payload)
-        for header, value in headers.items():
-            response[header] = value
+        duration_ms = int((time.perf_counter() - started) * 1000)
+        record_usage(
+            request=request,
+            status_code=response.status_code,
+            duration_ms=duration_ms,
+            success=success,
+            error_code=error_code,
+            application=application,
+            registered_api=registered_api,
+            api_key=api_key,
+        )
         return response
 
 

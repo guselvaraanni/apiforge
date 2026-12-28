@@ -44,32 +44,49 @@ def resolve_registered_api(api_slug, http_method):
 
 
 def dispatch_gateway_request(*, request, api_slug):
-    api_key = authenticate_api_key(request)
-    application = api_key.application
-    registered_api = resolve_registered_api(api_slug, request.method)
+    api_key = None
+    application = None
+    registered_api = None
+    try:
+        api_key = authenticate_api_key(request)
+        application = api_key.application
+        registered_api = resolve_registered_api(api_slug, request.method)
 
-    if not application_has_approved_access(application, registered_api):
-        raise GatewayError(
-            "This application does not have access to the requested API.",
-            code="access_denied",
-            status_code=403,
+        if not application_has_approved_access(application, registered_api):
+            raise GatewayError(
+                "This application does not have access to the requested API.",
+                code="access_denied",
+                status_code=403,
+            )
+
+        rate_limit_headers = enforce_rate_limit(application)
+        handler = get_handler(registered_api.handler_key)
+        payload = handler()
+
+        api_key.last_used_at = timezone.now()
+        api_key.save(update_fields=["last_used_at"])
+        logger.info(
+            "Gateway request completed application_id=%s api_id=%s key_id=%s path=%s",
+            application.id,
+            registered_api.id,
+            api_key.id,
+            request.path,
         )
-
-    rate_limit_headers = enforce_rate_limit(application)
-    handler = get_handler(registered_api.handler_key)
-    payload = handler()
-
-    api_key.last_used_at = timezone.now()
-    api_key.save(update_fields=["last_used_at"])
-    logger.info(
-        "Gateway request completed application_id=%s api_id=%s key_id=%s path=%s",
-        application.id,
-        registered_api.id,
-        api_key.id,
-        request.path,
-    )
-    return {
-        "api": registered_api.slug,
-        "application_id": application.id,
-        "data": payload,
-    }, rate_limit_headers
+        return {
+            "payload": {
+                "api": registered_api.slug,
+                "application_id": application.id,
+                "data": payload,
+            },
+            "headers": rate_limit_headers,
+            "application": application,
+            "registered_api": registered_api,
+            "api_key": api_key,
+        }
+    except GatewayError as exc:
+        if registered_api is None:
+            registered_api = RegisteredAPI.objects.filter(slug=api_slug).first()
+        exc.application = application
+        exc.registered_api = registered_api
+        exc.api_key = api_key
+        raise

@@ -36,12 +36,13 @@ def _lock_counter(application, window_type, window_start):
         )
     except APIRequestCounter.DoesNotExist:
         try:
-            APIRequestCounter.objects.create(
-                application=application,
-                window_type=window_type,
-                window_start=window_start,
-                request_count=0,
-            )
+            with transaction.atomic():
+                APIRequestCounter.objects.create(
+                    application=application,
+                    window_type=window_type,
+                    window_start=window_start,
+                    request_count=0,
+                )
         except IntegrityError:
             pass
         return APIRequestCounter.objects.select_for_update().get(

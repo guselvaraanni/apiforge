@@ -243,4 +243,25 @@ The gateway increments counters only after API key, application, API, and permis
 
 A fixed window can allow a burst at the boundary between two windows, and every allowed request writes to PostgreSQL. That is acceptable for the current local implementation.
 
-The full architecture and analytics documentation will be completed in later phases.
+## Usage tracking and analytics
+
+Every gateway call writes an `APIUsageLog` row with application, API, method, path, status, duration, success flag, and error code. Raw API keys and sensitive headers are never stored.
+
+```http
+GET http://127.0.0.1:8005/api/v1/analytics/overview
+Authorization: Bearer <access_token>
+```
+
+```http
+GET http://127.0.0.1:8005/api/v1/analytics/applications/1
+Authorization: Bearer <access_token>
+```
+
+```http
+GET http://127.0.0.1:8005/api/v1/analytics/apis/1
+Authorization: Bearer <admin_access_token>
+```
+
+Optional query parameters: `start` and `end` as ISO-8601 datetimes. Developers see usage for their own applications. Administrators can also query per-API analytics.
+
+The full architecture documentation will be completed in later phases.
