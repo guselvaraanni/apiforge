@@ -29,13 +29,15 @@ Apply migrations and start the server:
 
 ```powershell
 python manage.py migrate
-python manage.py runserver
+python manage.py runserver 127.0.0.1:8005
 ```
+
+Port `8005` is used so APIForge does not collide with other local services on `8000`.
 
 Health check:
 
 ```http
-GET http://127.0.0.1:8000/api/v1/health
+GET http://127.0.0.1:8005/api/v1/health
 ```
 
 Expected response:
@@ -54,4 +56,42 @@ Expected response:
 pytest
 ```
 
-The full architecture, authentication, API keys, gateway, and analytics documentation will be completed in later phases.
+## Developer authentication
+
+JWT authenticates developers and administrators. API keys are a separate mechanism and will be introduced later for client applications.
+
+Register:
+
+```http
+POST http://127.0.0.1:8005/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "email": "dev@example.com",
+  "password": "StrongPass123!",
+  "full_name": "Example Developer"
+}
+```
+
+Login:
+
+```http
+POST http://127.0.0.1:8005/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "dev@example.com",
+  "password": "StrongPass123!"
+}
+```
+
+Profile:
+
+```http
+GET http://127.0.0.1:8005/api/v1/auth/profile
+Authorization: Bearer <access_token>
+```
+
+Public registration always creates a `developer` account. Administrator accounts are created separately.
+
+The full architecture, API keys, gateway, and analytics documentation will be completed in later phases.
