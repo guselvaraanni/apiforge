@@ -32,7 +32,10 @@ def update_application(application, **fields):
 
 
 def deactivate_application(application):
+    from apps.api_keys.services import revoke_application_keys
+
     application.status = DeveloperApplication.Status.INACTIVE
     application.save(update_fields=["status", "updated_at"])
+    revoke_application_keys(application)
     logger.info("Application deactivated id=%s", application.id)
     return application

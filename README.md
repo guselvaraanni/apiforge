@@ -172,4 +172,28 @@ Authorization: Bearer <developer_access_token>
 
 Only `approved` access will be accepted by the gateway in a later phase. Pending, rejected, and revoked records do not grant permission.
 
-The full architecture, API keys, gateway, and analytics documentation will be completed in later phases.
+## API key management
+
+JWT authenticates developers. API keys authenticate client applications. A key can be generated only after the application is active and has at least one approved API grant.
+
+```http
+POST http://127.0.0.1:8005/api/v1/applications/1/keys
+Authorization: Bearer <developer_access_token>
+Content-Type: application/json
+
+{
+  "name": "Primary key"
+}
+```
+
+The raw key is returned only in this create response, or later during regeneration. List endpoints return metadata such as `key_prefix`, never the original key or its hash.
+
+```http
+GET http://127.0.0.1:8005/api/v1/applications/1/keys
+DELETE http://127.0.0.1:8005/api/v1/keys/1
+POST http://127.0.0.1:8005/api/v1/keys/1/regenerate
+```
+
+Keys are generated with Python `secrets`, stored as HMAC-SHA256 hashes, and can expire or be revoked. Regenerating a key replaces the stored hash immediately, so the previous key stops working.
+
+The full architecture, gateway, and analytics documentation will be completed in later phases.

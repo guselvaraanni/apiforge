@@ -19,6 +19,8 @@ SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 if not SECRET_KEY:
     raise RuntimeError("DJANGO_SECRET_KEY is not set. Copy .env.example to .env.")
 
+API_KEY_HASH_SECRET = os.getenv("API_KEY_HASH_SECRET") or SECRET_KEY
+
 DEBUG = env_bool("DJANGO_DEBUG", default=False)
 
 ALLOWED_HOSTS = [
@@ -40,6 +42,7 @@ INSTALLED_APPS = [
     "apps.applications",
     "apps.api_registry",
     "apps.api_access",
+    "apps.api_keys",
 ]
 
 MIDDLEWARE = [
