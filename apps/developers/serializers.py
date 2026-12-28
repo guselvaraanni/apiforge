@@ -32,18 +32,18 @@ class RegisterSerializer(serializers.Serializer):
             raise serializers.ValidationError("An account with this email already exists.")
         return email
 
-    def validate_password(self, value):
-        try:
-            validate_password(value)
-        except DjangoValidationError as exc:
-            raise serializers.ValidationError(list(exc.messages)) from exc
-        return value
-
     def validate(self, attrs):
         if "role" in self.initial_data:
             raise serializers.ValidationError(
                 {"role": "Role cannot be set during registration."}
             )
+        # The similarity check needs the other fields, so it runs here rather
+        # than in validate_password. This Developer instance is never saved.
+        candidate = Developer(email=attrs["email"], full_name=attrs["full_name"])
+        try:
+            validate_password(attrs["password"], user=candidate)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({"password": list(exc.messages)}) from exc
         return attrs
 
 

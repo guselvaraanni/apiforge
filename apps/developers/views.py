@@ -11,6 +11,7 @@ from apps.developers.serializers import (
     RegisterSerializer,
 )
 from apps.developers.services import issue_token_pair, register_developer
+from apps.developers.throttling import LoginRateThrottle
 
 
 class RegisterView(APIView):
@@ -33,6 +34,7 @@ class RegisterView(APIView):
 
 class LoginView(APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [LoginRateThrottle]
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data, context={"request": request})

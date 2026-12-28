@@ -1,5 +1,7 @@
 import logging
 
+from django.db import transaction
+
 from apps.applications.models import DeveloperApplication
 
 logger = logging.getLogger("apiforge")
@@ -27,9 +29,15 @@ def create_application(*, owner, name, description=""):
 
 
 def update_application(application, **fields):
+    from apps.api_keys.services import revoke_application_keys
+
     for field, value in fields.items():
         setattr(application, field, value)
-    application.save()
+    with transaction.atomic():
+        application.save()
+        # Deactivating through PUT must revoke keys exactly like DELETE does.
+        if application.status == DeveloperApplication.Status.INACTIVE:
+            revoke_application_keys(application)
     logger.info("Application updated id=%s", application.id)
     return application
 
@@ -38,7 +46,8 @@ def deactivate_application(application):
     from apps.api_keys.services import revoke_application_keys
 
     application.status = DeveloperApplication.Status.INACTIVE
-    application.save(update_fields=["status", "updated_at"])
-    revoke_application_keys(application)
+    with transaction.atomic():
+        application.save(update_fields=["status", "updated_at"])
+        revoke_application_keys(application)
     logger.info("Application deactivated id=%s", application.id)
     return application

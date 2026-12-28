@@ -8,6 +8,7 @@ from apps.api_keys.exceptions import APIKeyError
 from apps.api_keys.models import APIKey
 from apps.api_keys.serializers import (
     APIKeyCreateSerializer,
+    APIKeyRegenerateSerializer,
     APIKeySerializer,
 )
 from apps.api_keys.services import (
@@ -118,18 +119,11 @@ class APIKeyRegenerateView(APIView):
         if error:
             return error
 
-        expires_at = api_key.expires_at
-        if "expires_at" in request.data:
-            serializer = APIKeyCreateSerializer(
-                data={"name": api_key.name, "expires_at": request.data.get("expires_at")}
-            )
-            serializer.is_valid(raise_exception=True)
-            expires_at = serializer.validated_data.get("expires_at")
+        serializer = APIKeyRegenerateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
         try:
-            api_key, raw_key = regenerate_api_key(
-                api_key,
-                expires_at=expires_at,
-            )
+            # expires_at is passed only when the client sent it.
+            api_key, raw_key = regenerate_api_key(api_key, **serializer.validated_data)
         except APIKeyError as exc:
             return api_key_error_response(exc)
 

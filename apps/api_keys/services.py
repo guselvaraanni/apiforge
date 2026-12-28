@@ -11,6 +11,9 @@ from apps.applications.models import DeveloperApplication
 
 logger = logging.getLogger("apiforge")
 
+# None means "never expires", so a separate marker means "leave it unchanged".
+KEEP_EXPIRATION = object()
+
 
 def application_has_approved_api(application):
     return ApplicationAPIAccess.objects.filter(
@@ -76,7 +79,7 @@ def revoke_application_keys(application):
     return updated
 
 
-def regenerate_api_key(api_key, expires_at=None):
+def regenerate_api_key(api_key, expires_at=KEEP_EXPIRATION):
     if api_key.revoked_at is not None:
         raise APIKeyError(
             "Revoked API keys cannot be regenerated.",
@@ -96,10 +99,15 @@ def regenerate_api_key(api_key, expires_at=None):
                 "Revoked API keys cannot be regenerated.",
                 code="api_key_revoked",
             )
+        if expires_at is not KEEP_EXPIRATION:
+            locked.expires_at = expires_at
+        if locked.is_expired:
+            raise APIKeyError(
+                "This API key has expired. Provide a new expires_at to regenerate it.",
+                code="expiration_required",
+            )
         locked.key_prefix = display_prefix(raw_key)
         locked.key_hash = hash_api_key(raw_key)
-        if expires_at is not None:
-            locked.expires_at = expires_at
         locked.last_used_at = None
         locked.save(update_fields=["key_prefix", "key_hash", "expires_at", "last_used_at"])
 
@@ -133,5 +141,10 @@ def validate_api_key(raw_key):
         raise APIKeyError(
             "The application that owns this API key is inactive.",
             code="application_inactive",
+        )
+    if not api_key.application.owner.is_active:
+        raise APIKeyError(
+            "The developer account that owns this API key is disabled.",
+            code="owner_inactive",
         )
     return api_key

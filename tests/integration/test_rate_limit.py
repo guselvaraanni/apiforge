@@ -1,4 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+from types import SimpleNamespace
 
 import pytest
 from django.db import connections
@@ -9,6 +11,16 @@ from apps.api_keys.services import generate_api_key
 from apps.api_registry.models import RegisteredAPI
 from apps.applications.models import DeveloperApplication
 from apps.gateway.models import APIRequestCounter, RateLimitConfiguration
+
+
+@pytest.fixture(autouse=True)
+def fixed_window(monkeypatch):
+    """Keep every request in one window, even if the real minute rolls over."""
+    fixed_now = datetime(2026, 1, 1, 10, 15, 30, tzinfo=timezone.utc)
+    monkeypatch.setattr(
+        "apps.gateway.throttling.timezone",
+        SimpleNamespace(now=lambda: fixed_now),
+    )
 
 
 @pytest.fixture

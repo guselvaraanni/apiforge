@@ -19,7 +19,7 @@ class GatewayDispatchView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
 
-    def get(self, request, api_slug):
+    def handle_gateway_request(self, request, api_slug):
         started = time.perf_counter()
         application = None
         registered_api = None
@@ -27,8 +27,7 @@ class GatewayDispatchView(APIView):
         try:
             result = dispatch_gateway_request(request=request, api_slug=api_slug)
             response = Response(result["payload"])
-            for header, value in result["headers"].items():
-                response[header] = value
+            self.headers.update(result["headers"])
             application = result["application"]
             registered_api = result["registered_api"]
             api_key = result["api_key"]
@@ -39,8 +38,7 @@ class GatewayDispatchView(APIView):
                 {"error": {"code": exc.code, "message": exc.message}},
                 status=exc.status_code,
             )
-            for header, value in exc.headers.items():
-                response[header] = value
+            self.headers.update(exc.headers)
             application = exc.application
             registered_api = exc.registered_api
             api_key = exc.api_key
@@ -59,6 +57,10 @@ class GatewayDispatchView(APIView):
             api_key=api_key,
         )
         return response
+
+    # Every method uses the same path so rejected methods are logged too.
+    # The registered API decides which method is actually allowed.
+    get = post = put = patch = delete = handle_gateway_request
 
 
 class ApplicationRateLimitView(APIView):

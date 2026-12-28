@@ -4,20 +4,23 @@ from rest_framework import serializers
 from apps.api_keys.models import APIKey
 
 
-class APIKeyCreateSerializer(serializers.Serializer):
-    name = serializers.CharField(max_length=120)
+class APIKeyRegenerateSerializer(serializers.Serializer):
     expires_at = serializers.DateTimeField(required=False, allow_null=True)
+
+    def validate_expires_at(self, value):
+        if value is not None and value <= timezone.now():
+            raise serializers.ValidationError("Expiration must be in the future.")
+        return value
+
+
+class APIKeyCreateSerializer(APIKeyRegenerateSerializer):
+    name = serializers.CharField(max_length=120)
 
     def validate_name(self, value):
         name = value.strip()
         if not name:
             raise serializers.ValidationError("Key name is required.")
         return name
-
-    def validate_expires_at(self, value):
-        if value is not None and value <= timezone.now():
-            raise serializers.ValidationError("Expiration must be in the future.")
-        return value
 
 
 class APIKeySerializer(serializers.ModelSerializer):

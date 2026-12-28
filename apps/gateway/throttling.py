@@ -1,4 +1,5 @@
 import logging
+import math
 from datetime import timedelta
 
 from django.db import IntegrityError, transaction
@@ -76,16 +77,20 @@ def enforce_rate_limit(application):
         minute_exceeded = minute_counter.request_count >= config.requests_per_minute
         hour_exceeded = hour_counter.request_count >= config.requests_per_hour
         if minute_exceeded or hour_exceeded:
+            # The hour window never resets before the minute window, so it wins.
             reset_at = (
-                window_reset_at(minute_start, APIRequestCounter.WindowType.MINUTE)
-                if minute_exceeded
-                else window_reset_at(hour_start, APIRequestCounter.WindowType.HOUR)
+                window_reset_at(hour_start, APIRequestCounter.WindowType.HOUR)
+                if hour_exceeded
+                else window_reset_at(minute_start, APIRequestCounter.WindowType.MINUTE)
             )
-            retry_after = max(int((reset_at - now).total_seconds()), 1)
+            # Round up so a client that waits exactly this long is not rejected again.
+            retry_after = max(math.ceil((reset_at - now).total_seconds()), 1)
             headers = {
                 "Retry-After": str(retry_after),
                 "X-RateLimit-Limit-Minute": str(config.requests_per_minute),
-                "X-RateLimit-Remaining-Minute": "0",
+                "X-RateLimit-Remaining-Minute": str(
+                    max(config.requests_per_minute - minute_counter.request_count, 0)
+                ),
                 "X-RateLimit-Limit-Hour": str(config.requests_per_hour),
                 "X-RateLimit-Remaining-Hour": str(
                     max(config.requests_per_hour - hour_counter.request_count, 0)

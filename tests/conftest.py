@@ -1,7 +1,14 @@
 import pytest
+from django.core.cache import cache
 from rest_framework.test import APIClient
 
 from apps.developers.models import Developer
+
+
+@pytest.fixture(autouse=True)
+def reset_login_throttle():
+    """Login attempts are counted in the cache, which outlives a single test."""
+    cache.clear()
 
 
 @pytest.fixture

@@ -22,12 +22,15 @@ def record_usage(
     registered_api=None,
     api_key=None,
 ):
+    # The caller controls the path length, so trim it to fit the column.
+    max_path_length = APIUsageLog._meta.get_field("request_path").max_length
+    request_path = request.path[:max_path_length]
     APIUsageLog.objects.create(
         application=application,
         registered_api=registered_api,
         api_key=api_key,
         http_method=request.method,
-        request_path=request.path,
+        request_path=request_path,
         status_code=status_code,
         duration_ms=max(int(duration_ms), 0),
         success=success,
@@ -35,7 +38,7 @@ def record_usage(
     )
     logger.info(
         "Usage recorded path=%s status=%s duration_ms=%s success=%s error_code=%s",
-        request.path,
+        request_path,
         status_code,
         duration_ms,
         success,

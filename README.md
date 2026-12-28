@@ -264,4 +264,15 @@ Authorization: Bearer <admin_access_token>
 
 Optional query parameters: `start` and `end` as ISO-8601 datetimes. Developers see usage for their own applications. Administrators can also query per-API analytics.
 
+## Security behaviour
+
+- `DJANGO_SECRET_KEY` and `API_KEY_HASH_SECRET` are both required. The server refuses to start without them.
+- Login is limited to 10 attempts per minute for each client IP address (`LOGIN_RATE_LIMIT`). The count is held in memory by each server process, so running several processes raises the effective limit.
+- `X-Forwarded-For` is ignored unless `TRUSTED_PROXY_COUNT` is set.
+- API keys stop working when the key is revoked or expired, the application is inactive, the API access is revoked, or the owner's account is disabled.
+- Deactivating an application permanently revokes its keys, through either `PUT` or `DELETE`.
+- Regenerating an expired key requires a new `expires_at`. Sending `"expires_at": null` removes the expiration.
+- Handler failures return a generic `internal_error`. Details are written only to the server log.
+- Set `DJANGO_HTTPS_ONLY=True` when serving over HTTPS. It enables the HTTPS redirect, secure cookies, and HSTS.
+
 The full architecture documentation will be completed in later phases.

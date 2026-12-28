@@ -27,6 +27,7 @@ def resolve_registered_api(api_slug, http_method):
             "HTTP method is not allowed for this API.",
             code="method_not_allowed",
             status_code=405,
+            headers={"Allow": registered_api.http_method},
         )
     if not registered_api.is_active:
         raise GatewayError(
@@ -84,9 +85,24 @@ def dispatch_gateway_request(*, request, api_slug):
             "api_key": api_key,
         }
     except GatewayError as exc:
-        if registered_api is None:
-            registered_api = RegisteredAPI.objects.filter(slug=api_slug).first()
-        exc.application = application
-        exc.registered_api = registered_api
-        exc.api_key = api_key
+        _attach_context(exc, api_slug, application, registered_api, api_key)
         raise
+    except Exception as exc:
+        # The traceback stays in the server log; the client gets a generic error.
+        logger.exception("Gateway request failed api_slug=%s", api_slug)
+        error = GatewayError(
+            "The API could not process the request.",
+            code="internal_error",
+            status_code=500,
+        )
+        _attach_context(error, api_slug, application, registered_api, api_key)
+        raise error from exc
+
+
+def _attach_context(error, api_slug, application, registered_api, api_key):
+    """Record who called what, so failed requests can still be attributed."""
+    if registered_api is None:
+        registered_api = RegisteredAPI.objects.filter(slug=api_slug).first()
+    error.application = application
+    error.registered_api = registered_api
+    error.api_key = api_key

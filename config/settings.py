@@ -19,7 +19,10 @@ SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 if not SECRET_KEY:
     raise RuntimeError("DJANGO_SECRET_KEY is not set. Copy .env.example to .env.")
 
-API_KEY_HASH_SECRET = os.getenv("API_KEY_HASH_SECRET") or SECRET_KEY
+# Kept separate from SECRET_KEY so rotating one does not invalidate the other.
+API_KEY_HASH_SECRET = os.getenv("API_KEY_HASH_SECRET")
+if not API_KEY_HASH_SECRET:
+    raise RuntimeError("API_KEY_HASH_SECRET is not set. Copy .env.example to .env.")
 
 DEBUG = env_bool("DJANGO_DEBUG", default=False)
 
@@ -90,7 +93,10 @@ DATABASES = {
 AUTH_USER_MODEL = "developers.Developer"
 
 AUTH_PASSWORD_VALIDATORS = [
-    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
+        "OPTIONS": {"user_attributes": ("email", "full_name")},
+    },
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
@@ -119,7 +125,19 @@ REST_FRAMEWORK = {
     ],
     "EXCEPTION_HANDLER": "config.exceptions.api_exception_handler",
     "UNAUTHENTICATED_USER": None,
+    "DEFAULT_THROTTLE_RATES": {
+        "login": os.getenv("LOGIN_RATE_LIMIT", "10/minute"),
+    },
+    # With 0 trusted proxies, X-Forwarded-For is ignored and cannot be spoofed.
+    "NUM_PROXIES": int(os.getenv("TRUSTED_PROXY_COUNT", "0")),
 }
+
+# Enable only when the site is served over HTTPS; local runserver uses HTTP.
+HTTPS_ONLY = env_bool("DJANGO_HTTPS_ONLY", default=False)
+SECURE_SSL_REDIRECT = HTTPS_ONLY
+SESSION_COOKIE_SECURE = HTTPS_ONLY
+CSRF_COOKIE_SECURE = HTTPS_ONLY
+SECURE_HSTS_SECONDS = int(os.getenv("DJANGO_HSTS_SECONDS", "3600")) if HTTPS_ONLY else 0
 
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
