@@ -7,6 +7,7 @@ from apps.api_registry.handlers import get_handler
 from apps.api_registry.models import RegisteredAPI
 from apps.gateway.authentication import authenticate_api_key
 from apps.gateway.exceptions import GatewayError
+from apps.gateway.throttling import enforce_rate_limit
 
 logger = logging.getLogger("apiforge")
 
@@ -54,6 +55,7 @@ def dispatch_gateway_request(*, request, api_slug):
             status_code=403,
         )
 
+    rate_limit_headers = enforce_rate_limit(application)
     handler = get_handler(registered_api.handler_key)
     payload = handler()
 
@@ -70,4 +72,4 @@ def dispatch_gateway_request(*, request, api_slug):
         "api": registered_api.slug,
         "application_id": application.id,
         "data": payload,
-    }
+    }, rate_limit_headers

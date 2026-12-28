@@ -19,6 +19,9 @@ def create_application(*, owner, name, description=""):
         description=description,
         status=DeveloperApplication.Status.ACTIVE,
     )
+    from apps.gateway.throttling import get_or_create_rate_limit
+
+    get_or_create_rate_limit(application)
     logger.info("Application created id=%s owner_id=%s", application.id, owner.id)
     return application
 

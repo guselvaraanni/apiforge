@@ -218,4 +218,29 @@ The gateway:
 
 Unknown routes are rejected. The gateway does not proxy user-supplied URLs.
 
+## Rate limiting
+
+Each application has a fixed-window limit, defaulting to 100 requests per minute and 1,000 requests per hour. Administrators can change those values.
+
+```http
+GET http://127.0.0.1:8005/api/v1/applications/1/rate-limit
+Authorization: Bearer <access_token>
+```
+
+```http
+PUT http://127.0.0.1:8005/api/v1/applications/1/rate-limit
+Authorization: Bearer <admin_access_token>
+Content-Type: application/json
+
+{
+  "requests_per_minute": 100,
+  "requests_per_hour": 1000,
+  "is_enabled": true
+}
+```
+
+The gateway increments counters only after API key, application, API, and permission checks succeed. Counter rows are locked with `select_for_update()` so concurrent requests cannot overshoot the limit. When the limit is exceeded, the gateway returns `429` with `Retry-After` and `X-RateLimit-*` headers.
+
+A fixed window can allow a burst at the boundary between two windows, and every allowed request writes to PostgreSQL. That is acceptable for the current local implementation.
+
 The full architecture and analytics documentation will be completed in later phases.
