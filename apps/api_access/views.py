@@ -1,4 +1,5 @@
 from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -20,6 +21,7 @@ from apps.api_registry.models import RegisteredAPI
 from apps.applications.models import DeveloperApplication
 from apps.applications.permissions import IsApplicationOwnerOrAdmin
 from apps.developers.permissions import IsAdminRole
+from config.openapi import error_responses
 
 
 def workflow_error_response(exc):
@@ -54,6 +56,14 @@ def get_owned_application(request, application_id):
 class AccessRequestCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        summary="Request access to an API",
+        request=AccessRequestCreateSerializer,
+        responses={
+            201: ApplicationAPIAccessSerializer,
+            **error_responses(400, 401, 403, 404),
+        },
+    )
     def post(self, request, application_id):
         application, error = get_owned_application(request, application_id)
         if error:
@@ -78,6 +88,13 @@ class AccessRequestCreateView(APIView):
 class ApplicationPermissionListView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        summary="List an application's API access records",
+        responses={
+            200: ApplicationAPIAccessSerializer(many=True),
+            **error_responses(401, 403, 404),
+        },
+    )
     def get(self, request, application_id):
         application, error = get_owned_application(request, application_id)
         if error:
@@ -94,6 +111,13 @@ class ApplicationPermissionListView(APIView):
 class AccessRequestQueueView(APIView):
     permission_classes = [IsAdminRole]
 
+    @extend_schema(
+        summary="List pending access requests (administrator)",
+        responses={
+            200: ApplicationAPIAccessSerializer(many=True),
+            **error_responses(401, 403),
+        },
+    )
     def get(self, request):
         records = ApplicationAPIAccess.objects.select_related(
             "application",
@@ -106,6 +130,14 @@ class AccessRequestQueueView(APIView):
 class AccessRequestApproveView(APIView):
     permission_classes = [IsAdminRole]
 
+    @extend_schema(
+        summary="Approve a pending access request (administrator)",
+        request=None,
+        responses={
+            200: ApplicationAPIAccessSerializer,
+            **error_responses(400, 401, 403, 404),
+        },
+    )
     def post(self, request, access_id):
         try:
             access = approve_api_access(access_id=access_id, reviewer=request.user)
@@ -117,6 +149,14 @@ class AccessRequestApproveView(APIView):
 class AccessRequestRejectView(APIView):
     permission_classes = [IsAdminRole]
 
+    @extend_schema(
+        summary="Reject a pending access request (administrator)",
+        request=None,
+        responses={
+            200: ApplicationAPIAccessSerializer,
+            **error_responses(400, 401, 403, 404),
+        },
+    )
     def post(self, request, access_id):
         try:
             access = reject_api_access(access_id=access_id, reviewer=request.user)
@@ -128,6 +168,14 @@ class AccessRequestRejectView(APIView):
 class ApplicationPermissionRevokeView(APIView):
     permission_classes = [IsAdminRole]
 
+    @extend_schema(
+        summary="Revoke approved API access (administrator)",
+        request=None,
+        responses={
+            200: ApplicationAPIAccessSerializer,
+            **error_responses(400, 401, 403, 404),
+        },
+    )
     def post(self, request, application_id, api_id):
         application = get_object_or_404(DeveloperApplication, pk=application_id)
         registered_api = get_object_or_404(RegisteredAPI, pk=api_id)

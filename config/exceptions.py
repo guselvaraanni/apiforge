@@ -18,6 +18,16 @@ def api_exception_handler(exc, context):
         }
         return response
 
+    # Simple JWT reports bad tokens as {"detail": ..., "code": ...}.
+    if isinstance(payload, dict) and {"detail", "code"} <= payload.keys():
+        response.data = {
+            "error": {
+                "code": str(payload["code"]),
+                "message": str(payload["detail"]),
+            }
+        }
+        return response
+
     response.data = {
         "error": {
             "code": "validation_error",

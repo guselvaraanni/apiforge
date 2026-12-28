@@ -3,6 +3,14 @@ from rest_framework import serializers
 from apps.gateway.models import RateLimitConfiguration
 
 
+class GatewayResponseSerializer(serializers.Serializer):
+    """Describes a successful gateway response in the OpenAPI schema."""
+
+    api = serializers.CharField()
+    application_id = serializers.IntegerField()
+    data = serializers.ListField(child=serializers.DictField())
+
+
 class RateLimitConfigurationSerializer(serializers.ModelSerializer):
     application_id = serializers.IntegerField(source="application.id", read_only=True)
 

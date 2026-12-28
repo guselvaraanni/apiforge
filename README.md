@@ -1,278 +1,751 @@
 # APIForge
 
-APIForge is an API management and developer platform. Phase 1 establishes the Django foundation: PostgreSQL, environment-based settings, Django REST Framework, logging, a health endpoint, and automated tests.
+APIForge is an API management platform built with Django REST Framework and PostgreSQL. Developers register applications, request access to APIs, and generate API keys. A gateway then checks every API call: is the key valid, is access approved, and is the application within its request limit?
 
-## Requirements
+![APIForge architecture](docs/architecture.svg)
 
-- Python 3.12
-- PostgreSQL 18 (or another supported local PostgreSQL)
-- A virtual environment
+**Contents**
 
-## Setup
+- [Overview](#overview): [problem](#the-problem), [features](#features), [technology](#technology), [JWT and API keys](#jwt-and-api-keys)
+- [Getting started](#getting-started): [install](#install), [configuration](#configuration), [try it](#try-it), [tests](#run-the-tests)
+- [How it works](#how-it-works): [architecture](#architecture), [access flow](#from-registration-to-first-call), [API keys](#api-keys), [gateway](#gateway-request-flow), [rate limiting](#rate-limiting), [analytics](#usage-tracking-and-analytics), [database](#database)
+- [API reference](#api-reference): [endpoints](#endpoints), [examples](#examples), [errors](#errors)
+- [Security](#security)
+- [Limitations and next steps](#limitations-and-next-steps)
+
+## Overview
+
+### The problem
+
+When a company shares its APIs with many applications, it needs to know:
+
+- who is calling each API
+- which APIs each application is allowed to use
+- how to cut off a leaked key without affecting anyone else
+- how to stop one application from overloading the system
+- how much each application uses, and which requests fail
+
+Building this into every API separately leads to repeated, inconsistent code. APIForge puts it in one place.
+
+This is API *management*: it controls access to APIs that live inside the platform. It doesn't call third-party services.
+
+### Features
+
+| Area | What it does |
+|---|---|
+| Accounts | Registration, JWT login, and `developer` and `admin` roles |
+| Applications | Each developer manages only their own applications |
+| API registry | Administrators manage the list of available APIs |
+| Access control | Applications request access; administrators approve, reject, or revoke it |
+| API keys | Generated securely, stored as a hash, shown once, with expiry, revocation, and regeneration |
+| Gateway | One entrance that checks each request before running API code |
+| Rate limiting | Limits per minute and per hour for each application, correct under concurrent requests |
+| Analytics | Request counts by API, application, day, and outcome |
+| API documentation | Interactive Swagger UI and an OpenAPI schema |
+
+### Technology
+
+| Tool | Why it is used |
+|---|---|
+| Python 3.12 and Django 5.2 | Provides the ORM, migrations, password hashing, and admin site |
+| Django REST Framework | Handles input validation, permissions, and JSON responses |
+| Simple JWT | Adds JWT login to Django REST Framework |
+| PostgreSQL | Its row locks keep rate-limit counters correct when requests arrive together |
+| drf-spectacular | Generates the OpenAPI documentation from the code |
+| pytest and pytest-django | Run the unit and integration tests |
+
+### JWT and API keys
+
+APIForge uses two credentials, for two different callers:
+
+| | JWT | API key |
+|---|---|---|
+| Identifies | A person: a developer or administrator | A client application |
+| Used for | Managing applications, keys, and access | Calling APIs through the gateway |
+| Header | `Authorization: Bearer <token>` | `X-API-Key: <key>` |
+| Lifetime | 30 minutes; the refresh token lasts 1 day | Until it expires or is revoked |
+| Obtained from | `POST /auth/login` | `POST /applications/{id}/keys` |
+
+They are not interchangeable. The gateway ignores JWTs, and the management API ignores API keys.
+
+## Getting started
+
+You need Python 3.12 and PostgreSQL. The commands below are for Windows PowerShell.
+
+### Install
+
+**1. Get the code and install the packages**
 
 ```powershell
+git clone https://github.com/guselvaraanni/apiforge.git
+cd apiforge
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-copy .env.example .env
 ```
 
-Edit `.env` with your local PostgreSQL password and a long `DJANGO_SECRET_KEY`.
+On macOS or Linux, use `python3.12 -m venv .venv` and `source .venv/bin/activate`.
 
-Create the database:
+**2. Create a database and a user for it**
+
+Open `psql -U postgres` and run the following, with your own password:
+
+```sql
+CREATE ROLE apiforge LOGIN PASSWORD 'choose-a-password' CREATEDB;
+CREATE DATABASE apiforge OWNER apiforge;
+```
+
+`CREATEDB` lets the tests create their temporary database.
+
+**3. Create the settings file**
 
 ```powershell
-psql -U postgres -c "CREATE DATABASE apiforge;"
+copy .env.example .env
+python -c "import secrets; print(secrets.token_urlsafe(50))"
 ```
 
-Apply migrations and start the server:
+Run the second command twice. Put one value in `DJANGO_SECRET_KEY` and the other in `API_KEY_HASH_SECRET`, then set `POSTGRES_PASSWORD`.
+
+**4. Create the tables, an administrator, and start the server**
 
 ```powershell
 python manage.py migrate
+python manage.py createsuperuser
 python manage.py runserver 127.0.0.1:8005
 ```
 
-Port `8005` is used so APIForge does not collide with other local services on `8000`.
+`migrate` also adds the Products, Customers, and Orders APIs with sample data. `createsuperuser` creates an account with the `admin` role.
 
-Health check:
+| Page | Address |
+|---|---|
+| Health check | http://127.0.0.1:8005/api/v1/health |
+| Swagger UI (loads its assets from the internet) | http://127.0.0.1:8005/api/v1/docs |
+| OpenAPI schema | http://127.0.0.1:8005/api/v1/schema |
+| Django admin | http://127.0.0.1:8005/admin/ |
 
-```http
-GET http://127.0.0.1:8005/api/v1/health
+### Configuration
+
+Settings are read from `.env`, which is never committed.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DJANGO_SECRET_KEY` | required | Signs JWTs and sessions |
+| `API_KEY_HASH_SECRET` | required | Hashes API keys. Changing it makes every existing key invalid |
+| `DJANGO_DEBUG` | `False` | Shows detailed error pages. Use `True` only on your own machine |
+| `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1` | Host names the server accepts |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT` | see `.env.example` | Database connection |
+| `LOGIN_RATE_LIMIT` | `10/minute` | Login attempts for each IP address |
+| `TRUSTED_PROXY_COUNT` | `0` | Reverse proxies in front of the app |
+| `DJANGO_HTTPS_ONLY` | `False` | Turns on HTTPS redirects, secure cookies, and HSTS |
+| `DJANGO_HSTS_SECONDS` | `3600` | HSTS duration when HTTPS is on |
+| `LOG_LEVEL` | `INFO` | Amount of logging |
+
+### Try it
+
+This script goes from a new account to a working gateway call. Keep the server running, open a second PowerShell window, and set the administrator's email and password to the ones you created.
+
+```powershell
+$base = "http://127.0.0.1:8005/api/v1"
+$adminEmail = "admin@example.com"
+$adminPassword = "your-admin-password"
+
+function Send($method, $path, $body, $headers = @{}) {
+    $json = if ($body) { $body | ConvertTo-Json } else { $null }
+    Invoke-RestMethod "$base$path" -Method $method -Headers $headers -ContentType "application/json" -Body $json
+}
+
+# 1. Register a developer and log in
+Send Post "/auth/register" @{ email = "dev@example.com"; password = "StrongPass123!"; full_name = "Example Developer" }
+$login = Send Post "/auth/login" @{ email = "dev@example.com"; password = "StrongPass123!" }
+$dev = @{ Authorization = "Bearer $($login.access)" }
+
+# 2. Create an application and request access to the Products API
+$app = Send Post "/applications" @{ name = "Shopping Mobile App" } $dev
+$products = (Send Get "/apis" $null $dev) | Where-Object slug -eq "products"
+$access = Send Post "/applications/$($app.id)/access-requests" @{ api_id = $products.id } $dev
+
+# 3. Approve the request as the administrator
+$login = Send Post "/auth/login" @{ email = $adminEmail; password = $adminPassword }
+$admin = @{ Authorization = "Bearer $($login.access)" }
+Send Post "/access-requests/$($access.id)/approve" $null $admin
+
+# 4. Generate an API key and call the gateway with it
+$key = Send Post "/applications/$($app.id)/keys" @{ name = "Primary key" } $dev
+$result = Send Get "/gateway/products" $null @{ "X-API-Key" = $key.api_key }
+$result.data
 ```
 
-Expected response:
+The last line prints the three sample products.
+
+### Run the tests
+
+```powershell
+pytest                                          # everything
+pytest tests/unit                               # unit tests only
+pytest tests/integration/test_rate_limit.py     # one file
+```
+
+The tests use a temporary PostgreSQL database, so your own data isn't touched. They cover login and roles, ownership, the access workflow, the key lifecycle, gateway checks, rate limits (including eight simultaneous requests), analytics, and regression tests from a security review.
+
+To check that the API documentation still matches the code:
+
+```powershell
+python manage.py spectacular --validate --fail-on-warn --file schema.yml
+```
+
+## How it works
+
+### Architecture
+
+The diagram at the top shows one Django application with two entrances:
+
+- **The management API** is for people. It uses JWTs, and it's where applications, access, and keys are set up.
+- **The gateway** is for client applications. It uses API keys and runs an API only after every check passes.
+
+Each Django app has one responsibility:
+
+```text
+apiforge/
+├── config/              Settings, main URLs, error format, health check
+├── apps/
+│   ├── developers/      Accounts, JWT login, roles, login throttling
+│   ├── applications/    Applications and ownership checks
+│   ├── api_registry/    Registered APIs, handlers, sample catalog
+│   ├── api_access/      Access requests, approval, revocation
+│   ├── api_keys/        Key generation, hashing, validation
+│   ├── gateway/         Gateway checks and rate limiting
+│   └── analytics/       Usage logs and reports
+├── docs/                Architecture, gateway, and database diagrams
+├── tests/               Unit and integration tests
+├── .env.example
+├── manage.py
+└── requirements.txt
+```
+
+Within an app, `views.py` handles HTTP, `serializers.py` validates input, and most business rules are in `services.py`.
+
+### From registration to first call
+
+| Step | Who | Action | Result |
+|---|---|---|---|
+| 1 | Developer | Registers and logs in | Receives a JWT |
+| 2 | Developer | Creates an application | Application is `active`, with default limits |
+| 3 | Developer | Requests access to an API | Access is `pending` |
+| 4 | Administrator | Approves the request | Access is `approved` |
+| 5 | Developer | Generates an API key | The full key is shown once |
+| 6 | Client application | Calls the gateway with the key | Receives the API's data |
+
+A pending request can also be `rejected`, and approved access can be `revoked`. In both cases the developer can request access again.
+
+### API keys
+
+**Generation.** A key is `sk_live_` followed by 32 random bytes from Python's `secrets` module. An application needs at least one approved API before it can have a key.
+
+**Storage.** Only an HMAC-SHA256 hash of the key is stored, along with its first 16 characters so people can recognise it. The full key appears once, when it's generated or regenerated, and can't be recovered later.
+
+**Validation.** The gateway hashes the key it receives and looks for the same hash. The key must not be revoked or expired, and its application and owner must be active.
+
+| Action | Effect |
+|---|---|
+| Revoke | The key stops working permanently |
+| Regenerate | A new key replaces the old one, which stops working immediately |
+| Expire | The key stops working at `expires_at`. Regenerating it requires a new date |
+| Deactivate the application | All its keys are permanently revoked |
+
+### Gateway request flow
+
+![Gateway request flow](docs/gateway-flow.svg)
+
+The gateway finds an API by its slug and runs a function from a fixed list in `apps/api_registry/handlers.py`. It never forwards a request to a URL, so it can't be used as an open proxy.
+
+**To add an API:**
+
+1. Write a function that returns its data and add it to `HANDLER_MAP`.
+2. Register it with `POST /apis`, using the same `handler_key`.
+
+An API registered without a matching function returns `404 handler_not_found`.
+
+### Rate limiting
+
+Each application can make **100 requests per minute** and **1,000 per hour** by default. Its keys share these limits, and administrators can change them.
+
+APIForge uses the **fixed window** method: it counts requests in each clock minute and each clock hour. For every request, in one database transaction, it:
+
+1. Finds the counters for the current minute and hour, and locks those rows.
+2. Returns `429` if either limit has been reached.
+3. Otherwise, adds one to both counters.
+
+The lock is what makes this safe. Without it, two requests could both read `99`, and both be allowed as request number 100. With it, the second request waits until the first has finished counting.
+
+Requests rejected by an earlier check, or by the limit itself, aren't counted.
+
+**Trade-offs of this design:**
+
+- **Bursts between windows.** An application could send 100 requests at 10:00:59 and 100 more at 10:01:00. The hourly limit still applies. A sliding window would smooth this out.
+- **Database load.** Each allowed request updates two rows, and requests from one application wait for each other. Redis would suit much higher traffic.
+- **Old counters stay.** Nothing deletes counters from past windows yet.
+
+### Usage tracking and analytics
+
+The gateway records every request, allowed or rejected: application, API, key ID, method, path, status, duration, and error code. It never records API keys, headers, or request bodies.
+
+Reports cover the last 7 days unless you set `start` and `end`. Developers see only their own applications, and administrators see everything. Requests without a valid key can't be linked to an application, so only administrators see them.
+
+### Database
+
+![Database diagram](docs/database-er.svg)
+
+| Relationship | Meaning |
+|---|---|
+| Developer → Application | A developer can own many applications |
+| Application ↔ Registered API | Many-to-many through `ApplicationAPIAccess`, which stores the approval status |
+| Application → API key | An application can have many keys |
+| Application → Rate limit | An application has one set of limits |
+| Application → Request counter | One counter for each minute or hour with requests |
+| Application, API, API key → Usage log | Logs are kept, with an empty link, if any of these is deleted |
+| Customer → Order | Sample data returned by the gateway |
+
+Unique constraints prevent duplicate application names for one owner, duplicate access records, duplicate key hashes, and duplicate counters. Usage logs are indexed by application and date, and by API and date, for the reports.
+
+## API reference
+
+All paths start with `/api/v1`. Swagger UI at `/api/v1/docs` lists every field.
+
+### Endpoints
+
+**Access** shows who can call each endpoint. *Owner* means the application's owner or any administrator.
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/health` | Public | Check the server and database |
+| POST | `/auth/register` | Public | Create a developer account |
+| POST | `/auth/login` | Public | Get a JWT pair |
+| POST | `/auth/refresh` | Public | Get a new access token |
+| GET | `/auth/profile` | Logged in | Show your account |
+| GET | `/auth/admin-check` | Admin | Confirm administrator access |
+| GET | `/applications` | Logged in | List your applications |
+| POST | `/applications` | Logged in | Create an application |
+| GET | `/applications/{id}` | Owner | Show an application |
+| PUT | `/applications/{id}` | Owner | Update an application |
+| DELETE | `/applications/{id}` | Owner | Deactivate it and revoke its keys |
+| GET | `/apis` | Logged in | List registered APIs |
+| GET | `/apis/{id}` | Logged in | Show a registered API |
+| POST | `/apis` | Admin | Register an API |
+| PUT | `/apis/{id}` | Admin | Update a registered API |
+| POST | `/applications/{id}/access-requests` | Owner | Request access to an API |
+| GET | `/applications/{id}/permissions` | Owner | List the application's access records |
+| GET | `/access-requests` | Admin | List pending requests |
+| POST | `/access-requests/{id}/approve` | Admin | Approve a request |
+| POST | `/access-requests/{id}/reject` | Admin | Reject a request |
+| POST | `/applications/{id}/permissions/{api_id}/revoke` | Admin | Revoke approved access |
+| GET | `/applications/{id}/keys` | Owner | List keys, without their values |
+| POST | `/applications/{id}/keys` | Owner | Generate a key |
+| DELETE | `/keys/{id}` | Owner | Revoke a key |
+| POST | `/keys/{id}/regenerate` | Owner | Replace a key |
+| GET | `/applications/{id}/rate-limit` | Owner | Show request limits |
+| PUT | `/applications/{id}/rate-limit` | Admin | Change request limits |
+| GET | `/gateway/products` | API key | Products data |
+| GET | `/gateway/customers` | API key | Customers data |
+| GET | `/gateway/orders` | API key | Orders data |
+| GET | `/analytics/overview` | Logged in | Usage across your applications |
+| GET | `/analytics/applications/{id}` | Owner | Usage for one application |
+| GET | `/analytics/apis/{id}` | Admin | Usage for one API |
+
+### Examples
+
+These responses come from the running application. Tokens are shortened, and long lists are cut with `...`.
+
+<details>
+<summary><b>Register and log in</b></summary>
+
+```http
+POST /api/v1/auth/register
+Content-Type: application/json
+
+{"email": "dev@example.com", "password": "StrongPass123!", "full_name": "Example Developer"}
+```
+
+`201 Created`
 
 ```json
 {
-  "status": "ok",
-  "service": "apiforge",
-  "database": "up"
-}
-```
-
-## Tests
-
-```powershell
-pytest
-```
-
-## Developer authentication
-
-JWT authenticates developers and administrators. API keys are a separate mechanism and will be introduced later for client applications.
-
-Register:
-
-```http
-POST http://127.0.0.1:8005/api/v1/auth/register
-Content-Type: application/json
-
-{
+  "id": 2,
   "email": "dev@example.com",
-  "password": "StrongPass123!",
-  "full_name": "Example Developer"
+  "full_name": "Example Developer",
+  "role": "developer",
+  "is_active": true,
+  "date_joined": "2026-12-28T12:17:45.211087Z"
 }
 ```
 
-Login:
+New accounts are always developers. Sending a `role` returns `400`.
 
 ```http
-POST http://127.0.0.1:8005/api/v1/auth/login
+POST /api/v1/auth/login
 Content-Type: application/json
 
+{"email": "dev@example.com", "password": "StrongPass123!"}
+```
+
+`200 OK`
+
+```json
 {
-  "email": "dev@example.com",
-  "password": "StrongPass123!"
+  "access": "eyJhbGciOi...",
+  "refresh": "eyJhbGciOi...",
+  "token_type": "Bearer",
+  "user": {
+    "id": 2,
+    "email": "dev@example.com",
+    "full_name": "Example Developer",
+    "role": "developer",
+    "is_active": true,
+    "date_joined": "2026-12-28T12:17:45.211087Z"
+  }
 }
 ```
 
-Profile:
+Send the access token with every management request:
 
 ```http
-GET http://127.0.0.1:8005/api/v1/auth/profile
-Authorization: Bearer <access_token>
+GET /api/v1/auth/profile
+Authorization: Bearer eyJhbGciOi...
 ```
 
-Public registration always creates a `developer` account. Administrator accounts are created separately.
+When it expires, send `{"refresh": "eyJhbGciOi..."}` to `/api/v1/auth/refresh` to receive a new `access` token.
 
-## Application management
+</details>
 
-A developer owns one or more applications. Ownership is taken from the JWT user and cannot be set by the client.
+<details>
+<summary><b>Create an application</b></summary>
 
 ```http
-POST http://127.0.0.1:8005/api/v1/applications
-Authorization: Bearer <access_token>
+POST /api/v1/applications
+Authorization: Bearer <developer token>
 Content-Type: application/json
 
+{"name": "Shopping Mobile App", "description": "Mobile client for catalog APIs"}
+```
+
+`201 Created`
+
+```json
 {
+  "id": 1,
   "name": "Shopping Mobile App",
-  "description": "Mobile client for catalog APIs"
+  "description": "Mobile client for catalog APIs",
+  "status": "active",
+  "owner_id": 2,
+  "owner_email": "dev@example.com",
+  "created_at": "2026-12-28T12:17:48.172976Z",
+  "updated_at": "2026-12-28T12:17:48.172976Z"
 }
 ```
 
-```http
-GET http://127.0.0.1:8005/api/v1/applications
-Authorization: Bearer <access_token>
-```
+`PUT` requires `name`. If `description` is left out, it's cleared.
 
-Developers see only their own applications. Administrators can list every application. `DELETE` deactivates an application instead of removing its row.
+</details>
 
-## API registry
-
-Registered APIs describe the internal Products, Customers, and Orders handlers. Client applications will call those handlers through the gateway in a later phase.
+<details>
+<summary><b>Register an API (administrator)</b></summary>
 
 ```http
-GET http://127.0.0.1:8005/api/v1/apis
-Authorization: Bearer <access_token>
-```
-
-Only administrators can create or update registered APIs.
-
-Relationships in this phase:
-
-- One developer owns many applications.
-- Each application belongs to one developer.
-- Products, Customers, and Orders are sample catalog tables used by the internal handlers.
-- One customer can have many orders.
-
-## API access management
-
-An application must request access to a registered API. Access starts as `pending` and becomes usable only after an administrator approves it.
-
-```http
-POST http://127.0.0.1:8005/api/v1/applications/1/access-requests
-Authorization: Bearer <developer_access_token>
+POST /api/v1/apis
+Authorization: Bearer <admin token>
 Content-Type: application/json
 
 {
-  "api_id": 1
+  "name": "Invoices API",
+  "slug": "invoices",
+  "endpoint_path": "/api/v1/gateway/invoices",
+  "http_method": "GET",
+  "handler_key": "invoices"
 }
 ```
 
-```http
-GET http://127.0.0.1:8005/api/v1/access-requests
-Authorization: Bearer <admin_access_token>
+`201 Created`
+
+```json
+{
+  "id": 4,
+  "name": "Invoices API",
+  "slug": "invoices",
+  "description": "",
+  "endpoint_path": "/api/v1/gateway/invoices",
+  "http_method": "GET",
+  "handler_key": "invoices",
+  "is_active": true,
+  "created_at": "2026-12-28T12:17:48.211048Z",
+  "updated_at": "2026-12-28T12:17:48.211048Z"
+}
 ```
 
-```http
-POST http://127.0.0.1:8005/api/v1/access-requests/1/approve
-Authorization: Bearer <admin_access_token>
-```
+</details>
 
-Administrators can also reject a pending request or revoke approved access:
+<details>
+<summary><b>Request and approve access</b></summary>
 
 ```http
-POST http://127.0.0.1:8005/api/v1/access-requests/1/reject
-POST http://127.0.0.1:8005/api/v1/applications/1/permissions/1/revoke
-```
-
-```http
-GET http://127.0.0.1:8005/api/v1/applications/1/permissions
-Authorization: Bearer <developer_access_token>
-```
-
-Only `approved` access will be accepted by the gateway in a later phase. Pending, rejected, and revoked records do not grant permission.
-
-## API key management
-
-JWT authenticates developers. API keys authenticate client applications. A key can be generated only after the application is active and has at least one approved API grant.
-
-```http
-POST http://127.0.0.1:8005/api/v1/applications/1/keys
-Authorization: Bearer <developer_access_token>
+POST /api/v1/applications/1/access-requests
+Authorization: Bearer <developer token>
 Content-Type: application/json
 
+{"api_id": 1}
+```
+
+`201 Created`, with `"status": "pending"`. An administrator then approves it:
+
+```http
+POST /api/v1/access-requests/1/approve
+Authorization: Bearer <admin token>
+```
+
+`200 OK`
+
+```json
 {
-  "name": "Primary key"
+  "id": 1,
+  "application_id": 1,
+  "application_name": "Shopping Mobile App",
+  "api_id": 1,
+  "api_name": "Products API",
+  "api_slug": "products",
+  "status": "approved",
+  "requested_at": "2026-12-28T12:17:48.236442Z",
+  "reviewed_at": "2026-12-28T12:17:48.260656Z",
+  "reviewed_by_email": "admin@example.com"
 }
 ```
 
-The raw key is returned only in this create response, or later during regeneration. List endpoints return metadata such as `key_prefix`, never the original key or its hash.
+</details>
+
+<details>
+<summary><b>Generate, regenerate, and revoke an API key</b></summary>
 
 ```http
-GET http://127.0.0.1:8005/api/v1/applications/1/keys
-DELETE http://127.0.0.1:8005/api/v1/keys/1
-POST http://127.0.0.1:8005/api/v1/keys/1/regenerate
-```
-
-Keys are generated with Python `secrets`, stored as HMAC-SHA256 hashes, and can expire or be revoked. Regenerating a key replaces the stored hash immediately, so the previous key stops working.
-
-## API gateway
-
-Client applications call protected APIs through the gateway with an API key. JWT is not accepted on gateway routes.
-
-```http
-GET http://127.0.0.1:8005/api/v1/gateway/products
-X-API-Key: <generated_api_key>
-```
-
-The same pattern applies to `/api/v1/gateway/customers` and `/api/v1/gateway/orders`.
-
-The gateway:
-
-1. Extracts `X-API-Key`.
-2. Validates the key hash, revocation, and expiration.
-3. Loads the owning application.
-4. Resolves the registered API from the route slug.
-5. Checks that access is approved.
-6. Dispatches only to an internal handler from the explicit handler map.
-
-Unknown routes are rejected. The gateway does not proxy user-supplied URLs.
-
-## Rate limiting
-
-Each application has a fixed-window limit, defaulting to 100 requests per minute and 1,000 requests per hour. Administrators can change those values.
-
-```http
-GET http://127.0.0.1:8005/api/v1/applications/1/rate-limit
-Authorization: Bearer <access_token>
-```
-
-```http
-PUT http://127.0.0.1:8005/api/v1/applications/1/rate-limit
-Authorization: Bearer <admin_access_token>
+POST /api/v1/applications/1/keys
+Authorization: Bearer <developer token>
 Content-Type: application/json
 
+{"name": "Primary key", "expires_at": "2027-12-31T23:59:59Z"}
+```
+
+`201 Created`. `expires_at` is optional. **Save `api_key` now, because it's never shown again.**
+
+```json
 {
-  "requests_per_minute": 100,
-  "requests_per_hour": 1000,
-  "is_enabled": true
+  "id": 1,
+  "application_id": 1,
+  "name": "Primary key",
+  "key_prefix": "sk_live_EXAMPLE0",
+  "expires_at": "2027-12-31T23:59:59Z",
+  "revoked_at": null,
+  "last_used_at": null,
+  "created_at": "2026-12-28T12:17:48.302062Z",
+  "is_active": true,
+  "api_key": "sk_live_EXAMPLE0..."
 }
 ```
 
-The gateway increments counters only after API key, application, API, and permission checks succeed. Counter rows are locked with `select_for_update()` so concurrent requests cannot overshoot the limit. When the limit is exceeded, the gateway returns `429` with `Retry-After` and `X-RateLimit-*` headers.
+`GET /api/v1/applications/1/keys` returns the same fields without `api_key`.
 
-A fixed window can allow a burst at the boundary between two windows, and every allowed request writes to PostgreSQL. That is acceptable for the current local implementation.
+`POST /api/v1/keys/1/regenerate` returns a new `api_key`. Send `{}` to keep the current expiry, a new `expires_at` to change it, or `null` to remove it.
 
-## Usage tracking and analytics
+`DELETE /api/v1/keys/1` revokes the key and returns it with `revoked_at` set and `"is_active": false`.
 
-Every gateway call writes an `APIUsageLog` row with application, API, method, path, status, duration, success flag, and error code. Raw API keys and sensitive headers are never stored.
+</details>
 
-```http
-GET http://127.0.0.1:8005/api/v1/analytics/overview
-Authorization: Bearer <access_token>
-```
+<details>
+<summary><b>Call the gateway</b></summary>
 
 ```http
-GET http://127.0.0.1:8005/api/v1/analytics/applications/1
-Authorization: Bearer <access_token>
+GET /api/v1/gateway/products
+X-API-Key: <api key>
 ```
+
+`200 OK`
 
 ```http
-GET http://127.0.0.1:8005/api/v1/analytics/apis/1
-Authorization: Bearer <admin_access_token>
+X-RateLimit-Limit-Minute: 100
+X-RateLimit-Remaining-Minute: 99
+X-RateLimit-Limit-Hour: 1000
+X-RateLimit-Remaining-Hour: 999
 ```
 
-Optional query parameters: `start` and `end` as ISO-8601 datetimes. Developers see usage for their own applications. Administrators can also query per-API analytics.
+```json
+{
+  "api": "products",
+  "application_id": 1,
+  "data": [
+    {"id": 1, "sku": "SKU-1001", "name": "Wireless Mouse", "price": "799.00", "is_active": true},
+    ...
+  ]
+}
+```
 
-## Security behaviour
+</details>
 
-- `DJANGO_SECRET_KEY` and `API_KEY_HASH_SECRET` are both required. The server refuses to start without them.
-- Login is limited to 10 attempts per minute for each client IP address (`LOGIN_RATE_LIMIT`). The count is held in memory by each server process, so running several processes raises the effective limit.
-- `X-Forwarded-For` is ignored unless `TRUSTED_PROXY_COUNT` is set.
-- API keys stop working when the key is revoked or expired, the application is inactive, the API access is revoked, or the owner's account is disabled.
-- Deactivating an application permanently revokes its keys, through either `PUT` or `DELETE`.
-- Regenerating an expired key requires a new `expires_at`. Sending `"expires_at": null` removes the expiration.
-- Handler failures return a generic `internal_error`. Details are written only to the server log.
-- Set `DJANGO_HTTPS_ONLY=True` when serving over HTTPS. It enables the HTTPS redirect, secure cookies, and HSTS.
+<details>
+<summary><b>Change and exceed a rate limit</b></summary>
 
-The full architecture documentation will be completed in later phases.
+```http
+PUT /api/v1/applications/1/rate-limit
+Authorization: Bearer <admin token>
+Content-Type: application/json
+
+{"requests_per_minute": 2, "requests_per_hour": 50, "is_enabled": true}
+```
+
+`200 OK`
+
+```json
+{
+  "application_id": 1,
+  "requests_per_minute": 2,
+  "requests_per_hour": 50,
+  "is_enabled": true,
+  "updated_at": "2026-12-28T12:17:48.416960Z"
+}
+```
+
+The third gateway request in the same minute returns `429 Too Many Requests`:
+
+```http
+Retry-After: 12
+X-RateLimit-Limit-Minute: 2
+X-RateLimit-Remaining-Minute: 0
+X-RateLimit-Limit-Hour: 50
+X-RateLimit-Remaining-Hour: 48
+```
+
+```json
+{"error": {"code": "rate_limit_exceeded", "message": "Request limit exceeded."}}
+```
+
+`Retry-After` is the number of seconds to wait.
+
+</details>
+
+<details>
+<summary><b>View analytics</b></summary>
+
+```http
+GET /api/v1/analytics/overview?start=2026-12-01T00:00:00Z&end=2026-12-31T23:59:59Z
+Authorization: Bearer <developer token>
+```
+
+`200 OK`
+
+```json
+{
+  "start": "2026-12-01T00:00:00Z",
+  "end": "2026-12-31T23:59:59Z",
+  "total_requests": 7,
+  "successful_requests": 2,
+  "failed_requests": 5,
+  "requests_per_api": [
+    {"api_id": 1, "slug": "products", "name": "Products API", "request_count": 4},
+    ...
+  ],
+  "requests_per_application": [
+    {"application_id": 1, "name": "Shopping Mobile App", "request_count": 7}
+  ],
+  "usage_over_time": [
+    {"day": "2026-12-28", "request_count": 7}
+  ],
+  "most_used_apis": [
+    {"api_id": 1, "slug": "products", "name": "Products API", "request_count": 4},
+    ...
+  ]
+}
+```
+
+The application and API reports use the same format, and add `application_id` and `application_name`, or `api_id` and `api_slug`.
+
+</details>
+
+### Errors
+
+Every API error has the same structure. Use `code` in programs and `message` for people.
+
+```json
+{"error": {"code": "access_denied", "message": "This application does not have access to the requested API."}}
+```
+
+Invalid input also includes `details` for each field:
+
+```json
+{
+  "error": {
+    "code": "validation_error",
+    "message": "The request could not be processed.",
+    "details": {"name": ["You already have an application with this name."]}
+  }
+}
+```
+
+**Gateway errors**
+
+| Status | Code | Meaning |
+|---|---|---|
+| 401 | `missing_api_key` | No `X-API-Key` header |
+| 401 | `invalid_api_key` | Unknown key, or one that has been replaced |
+| 401 | `api_key_revoked`, `api_key_expired` | The key no longer works |
+| 403 | `application_inactive`, `owner_inactive` | The application or its owner is disabled |
+| 403 | `api_inactive` | The API is turned off |
+| 403 | `access_denied` | The application isn't approved for this API |
+| 404 | `unknown_gateway_route` | No API has this slug |
+| 404 | `handler_not_found` | The API is registered but has no code |
+| 405 | `method_not_allowed` | Wrong HTTP method |
+| 429 | `rate_limit_exceeded` | Too many requests |
+| 500 | `internal_error` | The API failed. Details are only in the server log |
+
+**Management API errors**
+
+| Status | Code | Meaning |
+|---|---|---|
+| 400 | `validation_error` | Invalid input |
+| 400 | `approved_access_required` | A key needs at least one approved API |
+| 400 | `expiration_required` | An expired key needs a new `expires_at` |
+| 400 | `application_inactive` | Not possible for an inactive application |
+| 400 | `access_request_pending`, `access_already_approved` | Access was already requested or approved |
+| 400 | `access_request_not_pending`, `access_not_approved` | Access isn't in the right state for this action |
+| 401 | `not_authenticated` | No JWT was sent |
+| 401 | `token_not_valid` | The JWT is invalid or expired |
+| 401 | `authentication_failed` | Wrong email or password |
+| 401 | `api_key_revoked` | A revoked key can't be regenerated |
+| 403 | `permission_denied` | Not the owner, or not an administrator |
+| 404 | `not_found` | The record doesn't exist |
+| 429 | `throttled` | Too many login attempts |
+
+## Security
+
+| Risk | Protection |
+|---|---|
+| Stolen database | Passwords are hashed by Django. API keys are stored only as HMAC hashes, and the HMAC secret is kept outside the database |
+| Leaked API key | Keys can be revoked, replaced, or given an expiry date, and work only for approved APIs |
+| Access to someone else's data | Every application and key endpoint checks the owner |
+| Users making themselves administrators | Registration rejects a `role` field |
+| Password guessing | 10 login attempts per minute for each IP address. `X-Forwarded-For` is ignored unless a proxy is configured |
+| Weak passwords | Short, common, numeric, and email-like passwords are rejected |
+| Open proxy | The gateway runs only built-in functions and never calls a URL |
+| Too many requests | Limits stay correct when requests arrive at the same time |
+| Secrets in logs | API keys, tokens, and passwords are never logged |
+| Internal details in errors | Gateway failures return a general message |
+
+**Why HMAC-SHA256 for keys, and not a slow password hash?** Slow hashes protect passwords because people choose guessable ones. An API key has 256 random bits, so it can't be guessed, and a fast hash lets the gateway find it with one indexed lookup.
+
+**Before deploying,** set `DJANGO_DEBUG=False`, `DJANGO_HTTPS_ONLY=True`, and `DJANGO_ALLOWED_HOSTS`. If you use a reverse proxy, set `TRUSTED_PROXY_COUNT`. If it also handles HTTPS, configure Django's `SECURE_PROXY_SSL_HEADER`, or the HTTPS redirect will loop. Then run `python manage.py check --deploy`.
+
+## Limitations and next steps
+
+APIForge is a portfolio project that runs locally. Known limits:
+
+- **No logout.** A refresh token works until it expires, up to one day. Token blacklisting would fix this.
+- **Login throttling is per process.** Counts are held in memory, so a shared cache is needed when running several servers. Registration and the `/admin/` login aren't throttled.
+- **No pagination.** List endpoints return every record.
+- **Usage logs are written during the request.** A background queue would make the gateway faster.
+- **No cleanup.** Old counters and usage logs are never deleted.
+- **Handlers are read-only.** The three sample APIs support only `GET`.
+
+Possible next steps are Redis counters with a sliding window, separate limits for each API, alerts for unusual usage, and automated tests on every push.

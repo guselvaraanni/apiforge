@@ -345,6 +345,19 @@ def test_repeated_login_attempts_are_throttled(api_client, developer):
 
 
 @pytest.mark.django_db
+def test_invalid_jwt_returns_a_clear_error_code(api_client):
+    response = api_client.get("/api/v1/auth/profile", HTTP_AUTHORIZATION="Bearer not-a-jwt")
+
+    assert response.status_code == 401
+    assert response.json() == {
+        "error": {
+            "code": "token_not_valid",
+            "message": "Given token not valid for any token type",
+        }
+    }
+
+
+@pytest.mark.django_db
 def test_disabled_account_cannot_use_existing_jwt(api_client, developer, developer_headers):
     developer.is_active = False
     developer.save(update_fields=["is_active"])

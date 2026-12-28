@@ -1,84 +1,124 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 1180" role="img" aria-labelledby="title desc">
-  <title id="title">APIForge gateway request lifecycle</title>
-  <desc id="desc">A client request with X-API-Key is authenticated, authorized, rate limited, dispatched to an internal handler, logged, and returned. Failures return consistent HTTP errors and are still recorded.</desc>
-
-  <rect width="980" height="1180" fill="#f8fafc"/>
-  <text x="40" y="40" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="700" fill="#0f172a">APIForge - Gateway Request Lifecycle</text>
-  <text x="40" y="64" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#475569">Example: GET /api/v1/gateway/products with header X-API-Key. Handlers are internal. User-supplied URLs are never proxied.</text>
-
-  <!-- Start -->
-  <rect x="290" y="88" width="400" height="52" rx="26" fill="#1d4ed8"/>
-  <text x="490" y="120" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#ffffff">Client sends GET /api/v1/gateway/products</text>
-
-  <line x1="490" y1="140" x2="490" y2="168" stroke="#64748b" stroke-width="2"/>
-  <polygon points="490,176 484,164 496,164" fill="#64748b"/>
-
-  <rect x="250" y="176" width="480" height="56" rx="8" fill="#ffffff" stroke="#93c5fd"/>
-  <text x="490" y="200" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#0f172a">1. Extract API key from X-API-Key</text>
-  <text x="490" y="220" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">Missing header returns 401. Key value is never logged.</text>
-
-  <line x1="490" y1="232" x2="490" y2="256" stroke="#64748b" stroke-width="2"/>
-  <polygon points="490,264 484,252 496,252" fill="#64748b"/>
-
-  <rect x="250" y="264" width="480" height="56" rx="8" fill="#ffffff" stroke="#93c5fd"/>
-  <text x="490" y="288" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#0f172a">2. Hash presented key and look up APIKey</text>
-  <text x="490" y="308" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">Unknown, revoked, or expired key returns 401.</text>
-
-  <line x1="490" y1="320" x2="490" y2="344" stroke="#64748b" stroke-width="2"/>
-  <polygon points="490,352 484,340 496,340" fill="#64748b"/>
-
-  <rect x="250" y="352" width="480" height="56" rx="8" fill="#ffffff" stroke="#93c5fd"/>
-  <text x="490" y="376" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#0f172a">3. Load owning application</text>
-  <text x="490" y="396" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">Inactive application returns 403.</text>
-
-  <line x1="490" y1="408" x2="490" y2="432" stroke="#64748b" stroke-width="2"/>
-  <polygon points="490,440 484,428 496,428" fill="#64748b"/>
-
-  <rect x="250" y="440" width="480" height="56" rx="8" fill="#ffffff" stroke="#93c5fd"/>
-  <text x="490" y="464" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#0f172a">4. Resolve registered API from route slug</text>
-  <text x="490" y="484" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">Unknown slug returns 404. Inactive API returns 503 or 403.</text>
-
-  <line x1="490" y1="496" x2="490" y2="520" stroke="#64748b" stroke-width="2"/>
-  <polygon points="490,528 484,516 496,516" fill="#64748b"/>
-
-  <rect x="250" y="528" width="480" height="56" rx="8" fill="#ffffff" stroke="#93c5fd"/>
-  <text x="490" y="552" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#0f172a">5. Check ApplicationAPIAccess is approved</text>
-  <text x="490" y="572" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">Pending, rejected, revoked, or missing access returns 403.</text>
-
-  <line x1="490" y1="584" x2="490" y2="608" stroke="#64748b" stroke-width="2"/>
-  <polygon points="490,616 484,604 496,604" fill="#64748b"/>
-
-  <rect x="250" y="616" width="480" height="64" rx="8" fill="#ffffff" stroke="#93c5fd"/>
-  <text x="490" y="642" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#0f172a">6. Enforce fixed-window rate limits</text>
-  <text x="490" y="664" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">Lock counter row, increment, commit. Over limit returns 429.</text>
-
-  <line x1="490" y1="680" x2="490" y2="704" stroke="#64748b" stroke-width="2"/>
-  <polygon points="490,712 484,700 496,700" fill="#64748b"/>
-
-  <rect x="250" y="712" width="480" height="56" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
-  <text x="490" y="736" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#0f172a">7. Dispatch to internal handler</text>
-  <text x="490" y="756" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">products, customers, or orders. Explicit routing table only.</text>
-
-  <line x1="490" y1="768" x2="490" y2="792" stroke="#64748b" stroke-width="2"/>
-  <polygon points="490,800 484,788 496,788" fill="#64748b"/>
-
-  <rect x="250" y="800" width="480" height="56" rx="8" fill="#ffffff" stroke="#93c5fd"/>
-  <text x="490" y="824" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#0f172a">8. Record APIUsageLog</text>
-  <text x="490" y="844" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">App, API, method, path, status, duration, success. No secrets.</text>
-
-  <line x1="490" y1="856" x2="490" y2="880" stroke="#64748b" stroke-width="2"/>
-  <polygon points="490,888 484,876 496,876" fill="#64748b"/>
-
-  <rect x="290" y="888" width="400" height="52" rx="26" fill="#047857"/>
-  <text x="490" y="920" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#ffffff">9. Return handler response to the client</text>
-
-  <!-- Side notes -->
-  <rect x="40" y="980" width="900" height="164" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
-  <text x="56" y="1008" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#0f172a">Failure handling</text>
-  <text x="56" y="1034" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#334155">Every rejected gateway call still writes a usage log with success=false and a stable error_code.</text>
-  <text x="56" y="1056" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#334155">401 missing_or_invalid_api_key    403 application_inactive / access_denied / api_inactive</text>
-  <text x="56" y="1078" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#334155">404 unknown_gateway_route    429 rate_limit_exceeded with Retry-After and X-RateLimit-* headers</text>
-  <text x="56" y="1100" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#334155">JWT is not accepted on gateway routes. API keys are not accepted on developer management routes.</text>
-  <text x="56" y="1122" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#334155">Rate-limit counters increment only after key, application, API, and permission checks succeed.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1146" width="1100" height="1146" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif">
+  <title id="title">APIForge gateway request flow</title>
+  <desc id="desc">A gateway request passes seven steps in order. Any failed step skips the rest and returns an error. Every request, allowed or rejected, is recorded in the usage log.</desc>
+  <defs>
+    <marker id="arrow-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#64748b"/></marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#1d4ed8"/></marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#047857"/></marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#b91c1c"/></marker>
+  </defs>
+  <rect x="0" y="0" width="1100" height="1146" rx="0" fill="#ffffff" stroke="none" stroke-width="1.5"/>
+  <text x="40" y="46" font-size="28" fill="#0f172a" font-weight="700" text-anchor="start">What happens to a gateway request</text>
+  <text x="40" y="74" font-size="16" fill="#475569" text-anchor="start">Checks run from top to bottom. The first failure stops the request and returns that error.</text>
+  <rect x="60" y="100" width="460" height="52" rx="26" fill="#047857" stroke="#047857" stroke-width="1.5"/>
+  <text x="290" y="132" font-size="17" fill="#ffffff" font-weight="700" text-anchor="middle">GET /api/v1/gateway/products</text>
+  <text x="640" y="132" font-size="17" fill="#b91c1c" font-weight="700" text-anchor="start">Rejected with</text>
+  <path d="M290 152 L290 178" fill="none" stroke="#047857" stroke-width="2.5" marker-end="url(#arrow-green)"/>
+  <rect x="60" y="180" width="460" height="72" rx="10" fill="#ffffff" stroke="#6ee7b7" stroke-width="2"/>
+  <circle cx="94" cy="216.0" r="16" fill="#047857"/>
+  <text x="94" y="222.0" font-size="16" fill="#ffffff" font-weight="700" text-anchor="middle">1</text>
+  <text x="126" y="211.0" font-size="17" fill="#0f172a" font-weight="700" text-anchor="start">Read the X-API-Key header</text>
+  <text x="126" y="233.0" font-size="14" fill="#475569" text-anchor="start">The key is never written to a log</text>
+  <path d="M522 216.0 L637 216.0" fill="none" stroke="#b91c1c" stroke-width="2" marker-end="url(#arrow-red)"/>
+  <text x="578" y="208.0" font-size="13" fill="#b91c1c" text-anchor="middle">fails</text>
+  <rect x="640" y="180" width="350" height="72" rx="10" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.5"/>
+  <text x="660" y="221.0" font-size="15" fill="#b91c1c" font-weight="700" text-anchor="start">401</text>
+  <text x="704" y="221.0" font-size="15" fill="#0f172a" text-anchor="start">missing_api_key</text>
+  <path d="M990 216.0 L1030 216.0" fill="none" stroke="#b91c1c" stroke-width="2"/>
+  <path d="M290 252 L290 280" fill="none" stroke="#047857" stroke-width="2.5" marker-end="url(#arrow-green)"/>
+  <rect x="60" y="282" width="460" height="96" rx="10" fill="#ffffff" stroke="#6ee7b7" stroke-width="2"/>
+  <circle cx="94" cy="330.0" r="16" fill="#047857"/>
+  <text x="94" y="336.0" font-size="16" fill="#ffffff" font-weight="700" text-anchor="middle">2</text>
+  <text x="126" y="325.0" font-size="17" fill="#0f172a" font-weight="700" text-anchor="start">Hash the key and look it up</text>
+  <text x="126" y="347.0" font-size="14" fill="#475569" text-anchor="start">Only the hash is stored, so hashes are compared</text>
+  <path d="M522 330.0 L637 330.0" fill="none" stroke="#b91c1c" stroke-width="2" marker-end="url(#arrow-red)"/>
+  <text x="578" y="322.0" font-size="13" fill="#b91c1c" text-anchor="middle">fails</text>
+  <rect x="640" y="282" width="350" height="96" rx="10" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.5"/>
+  <text x="660" y="311.0" font-size="15" fill="#b91c1c" font-weight="700" text-anchor="start">401</text>
+  <text x="704" y="311.0" font-size="15" fill="#0f172a" text-anchor="start">invalid_api_key</text>
+  <text x="660" y="335.0" font-size="15" fill="#b91c1c" font-weight="700" text-anchor="start">401</text>
+  <text x="704" y="335.0" font-size="15" fill="#0f172a" text-anchor="start">api_key_revoked</text>
+  <text x="660" y="359.0" font-size="15" fill="#b91c1c" font-weight="700" text-anchor="start">401</text>
+  <text x="704" y="359.0" font-size="15" fill="#0f172a" text-anchor="start">api_key_expired</text>
+  <path d="M990 330.0 L1030 330.0" fill="none" stroke="#b91c1c" stroke-width="2"/>
+  <path d="M290 378 L290 406" fill="none" stroke="#047857" stroke-width="2.5" marker-end="url(#arrow-green)"/>
+  <rect x="60" y="408" width="460" height="72" rx="10" fill="#ffffff" stroke="#6ee7b7" stroke-width="2"/>
+  <circle cx="94" cy="444.0" r="16" fill="#047857"/>
+  <text x="94" y="450.0" font-size="16" fill="#ffffff" font-weight="700" text-anchor="middle">3</text>
+  <text x="126" y="439.0" font-size="17" fill="#0f172a" font-weight="700" text-anchor="start">Check the application and its owner</text>
+  <text x="126" y="461.0" font-size="14" fill="#475569" text-anchor="start">Both must be active</text>
+  <path d="M522 444.0 L637 444.0" fill="none" stroke="#b91c1c" stroke-width="2" marker-end="url(#arrow-red)"/>
+  <text x="578" y="436.0" font-size="13" fill="#b91c1c" text-anchor="middle">fails</text>
+  <rect x="640" y="408" width="350" height="72" rx="10" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.5"/>
+  <text x="660" y="437.0" font-size="15" fill="#b91c1c" font-weight="700" text-anchor="start">403</text>
+  <text x="704" y="437.0" font-size="15" fill="#0f172a" text-anchor="start">application_inactive</text>
+  <text x="660" y="461.0" font-size="15" fill="#b91c1c" font-weight="700" text-anchor="start">403</text>
+  <text x="704" y="461.0" font-size="15" fill="#0f172a" text-anchor="start">owner_inactive</text>
+  <path d="M990 444.0 L1030 444.0" fill="none" stroke="#b91c1c" stroke-width="2"/>
+  <path d="M290 480 L290 508" fill="none" stroke="#047857" stroke-width="2.5" marker-end="url(#arrow-green)"/>
+  <rect x="60" y="510" width="460" height="120" rx="10" fill="#ffffff" stroke="#6ee7b7" stroke-width="2"/>
+  <circle cx="94" cy="570.0" r="16" fill="#047857"/>
+  <text x="94" y="576.0" font-size="16" fill="#ffffff" font-weight="700" text-anchor="middle">4</text>
+  <text x="126" y="565.0" font-size="17" fill="#0f172a" font-weight="700" text-anchor="start">Find the API from the URL</text>
+  <text x="126" y="587.0" font-size="14" fill="#475569" text-anchor="start">/gateway/products matches the slug "products"</text>
+  <path d="M522 570.0 L637 570.0" fill="none" stroke="#b91c1c" stroke-width="2" marker-end="url(#arrow-red)"/>
+  <text x="578" y="562.0" font-size="13" fill="#b91c1c" text-anchor="middle">fails</text>
+  <rect x="640" y="510" width="350" height="120" rx="10" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.5"/>
+  <text x="660" y="539.0" font-size="15" fill="#b91c1c" font-weight="700" text-anchor="start">404</text>
+  <text x="704" y="539.0" font-size="15" fill="#0f172a" text-anchor="start">unknown_gateway_route</text>
+  <text x="660" y="563.0" font-size="15" fill="#b91c1c" font-weight="700" text-anchor="start">405</text>
+  <text x="704" y="563.0" font-size="15" fill="#0f172a" text-anchor="start">method_not_allowed</text>
+  <text x="660" y="587.0" font-size="15" fill="#b91c1c" font-weight="700" text-anchor="start">403</text>
+  <text x="704" y="587.0" font-size="15" fill="#0f172a" text-anchor="start">api_inactive</text>
+  <text x="660" y="611.0" font-size="15" fill="#b91c1c" font-weight="700" text-anchor="start">404</text>
+  <text x="704" y="611.0" font-size="15" fill="#0f172a" text-anchor="start">handler_not_found</text>
+  <path d="M990 570.0 L1030 570.0" fill="none" stroke="#b91c1c" stroke-width="2"/>
+  <path d="M290 630 L290 658" fill="none" stroke="#047857" stroke-width="2.5" marker-end="url(#arrow-green)"/>
+  <rect x="60" y="660" width="460" height="72" rx="10" fill="#ffffff" stroke="#6ee7b7" stroke-width="2"/>
+  <circle cx="94" cy="696.0" r="16" fill="#047857"/>
+  <text x="94" y="702.0" font-size="16" fill="#ffffff" font-weight="700" text-anchor="middle">5</text>
+  <text x="126" y="691.0" font-size="17" fill="#0f172a" font-weight="700" text-anchor="start">Check API access</text>
+  <text x="126" y="713.0" font-size="14" fill="#475569" text-anchor="start">An administrator must have approved it</text>
+  <path d="M522 696.0 L637 696.0" fill="none" stroke="#b91c1c" stroke-width="2" marker-end="url(#arrow-red)"/>
+  <text x="578" y="688.0" font-size="13" fill="#b91c1c" text-anchor="middle">fails</text>
+  <rect x="640" y="660" width="350" height="72" rx="10" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.5"/>
+  <text x="660" y="701.0" font-size="15" fill="#b91c1c" font-weight="700" text-anchor="start">403</text>
+  <text x="704" y="701.0" font-size="15" fill="#0f172a" text-anchor="start">access_denied</text>
+  <path d="M990 696.0 L1030 696.0" fill="none" stroke="#b91c1c" stroke-width="2"/>
+  <path d="M290 732 L290 760" fill="none" stroke="#047857" stroke-width="2.5" marker-end="url(#arrow-green)"/>
+  <rect x="60" y="762" width="460" height="72" rx="10" fill="#ffffff" stroke="#6ee7b7" stroke-width="2"/>
+  <circle cx="94" cy="798.0" r="16" fill="#047857"/>
+  <text x="94" y="804.0" font-size="16" fill="#ffffff" font-weight="700" text-anchor="middle">6</text>
+  <text x="126" y="793.0" font-size="17" fill="#0f172a" font-weight="700" text-anchor="start">Check the request limits</text>
+  <text x="126" y="815.0" font-size="14" fill="#475569" text-anchor="start">Lock the counters, compare, then add one</text>
+  <path d="M522 798.0 L637 798.0" fill="none" stroke="#b91c1c" stroke-width="2" marker-end="url(#arrow-red)"/>
+  <text x="578" y="790.0" font-size="13" fill="#b91c1c" text-anchor="middle">fails</text>
+  <rect x="640" y="762" width="350" height="72" rx="10" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.5"/>
+  <text x="660" y="803.0" font-size="15" fill="#b91c1c" font-weight="700" text-anchor="start">429</text>
+  <text x="704" y="803.0" font-size="15" fill="#0f172a" text-anchor="start">rate_limit_exceeded</text>
+  <path d="M990 798.0 L1030 798.0" fill="none" stroke="#b91c1c" stroke-width="2"/>
+  <path d="M290 834 L290 862" fill="none" stroke="#047857" stroke-width="2.5" marker-end="url(#arrow-green)"/>
+  <rect x="60" y="864" width="460" height="72" rx="10" fill="#ffffff" stroke="#6ee7b7" stroke-width="2"/>
+  <circle cx="94" cy="900.0" r="16" fill="#047857"/>
+  <text x="94" y="906.0" font-size="16" fill="#ffffff" font-weight="700" text-anchor="middle">7</text>
+  <text x="126" y="895.0" font-size="17" fill="#0f172a" font-weight="700" text-anchor="start">Run the internal handler</text>
+  <text x="126" y="917.0" font-size="14" fill="#475569" text-anchor="start">Chosen from a fixed list, never from a URL</text>
+  <path d="M522 900.0 L637 900.0" fill="none" stroke="#b91c1c" stroke-width="2" marker-end="url(#arrow-red)"/>
+  <text x="578" y="892.0" font-size="13" fill="#b91c1c" text-anchor="middle">fails</text>
+  <rect x="640" y="864" width="350" height="72" rx="10" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.5"/>
+  <text x="660" y="905.0" font-size="15" fill="#b91c1c" font-weight="700" text-anchor="start">500</text>
+  <text x="704" y="905.0" font-size="15" fill="#0f172a" text-anchor="start">internal_error</text>
+  <path d="M990 900.0 L1030 900.0" fill="none" stroke="#b91c1c" stroke-width="2"/>
+  <path d="M290 936 L290 964" fill="none" stroke="#047857" stroke-width="2.5" marker-end="url(#arrow-green)"/>
+  <text x="304" y="956" font-size="13" fill="#047857" text-anchor="start">succeeds</text>
+  <path d="M1030 216.0 L1030 964" fill="none" stroke="#b91c1c" stroke-width="2" marker-end="url(#arrow-red)"/>
+  <rect x="60" y="966" width="980" height="66" rx="10" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="2"/>
+  <circle cx="94" cy="999" r="16" fill="#6d28d9"/>
+  <text x="94" y="1005" font-size="16" fill="#ffffff" font-weight="700" text-anchor="middle">8</text>
+  <text x="126" y="995" font-size="17" fill="#0f172a" font-weight="700" text-anchor="start">Record usage, for allowed and rejected requests</text>
+  <text x="126" y="1016" font-size="14" fill="#475569" text-anchor="start">Application, API, method, path, status, duration, and error code</text>
+  <path d="M550 1032 L550 1060" fill="none" stroke="#64748b" stroke-width="2.5" marker-end="url(#arrow-grey)"/>
+  <rect x="320" y="1062" width="460" height="52" rx="26" fill="#0f172a" stroke="#0f172a" stroke-width="1.5"/>
+  <text x="550" y="1094" font-size="17" fill="#ffffff" font-weight="700" text-anchor="middle">Return the JSON response to the client</text>
 </svg>

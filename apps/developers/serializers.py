@@ -21,6 +21,15 @@ class DeveloperProfileSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class LoginResponseSerializer(serializers.Serializer):
+    """Describes the login response in the OpenAPI schema."""
+
+    access = serializers.CharField()
+    refresh = serializers.CharField()
+    token_type = serializers.CharField()
+    user = DeveloperProfileSerializer()
+
+
 class RegisterSerializer(serializers.Serializer):
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True, min_length=8, trim_whitespace=False)

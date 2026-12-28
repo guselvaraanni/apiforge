@@ -1,8 +1,15 @@
 from django.shortcuts import get_object_or_404
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.analytics.serializers import (
+    AnalyticsSerializer,
+    APIAnalyticsSerializer,
+    ApplicationAnalyticsSerializer,
+)
 from apps.analytics.services import (
     build_analytics_payload,
     parse_time_range,
@@ -12,6 +19,12 @@ from apps.api_registry.models import RegisteredAPI
 from apps.applications.models import DeveloperApplication
 from apps.applications.permissions import IsApplicationOwnerOrAdmin
 from apps.developers.permissions import IsAdminRole
+from config.openapi import error_responses
+
+TIME_RANGE_PARAMETERS = [
+    OpenApiParameter("start", OpenApiTypes.DATETIME, description="Default: 7 days ago."),
+    OpenApiParameter("end", OpenApiTypes.DATETIME, description="Default: now."),
+]
 
 
 def time_range_or_error(request):
@@ -27,6 +40,11 @@ def time_range_or_error(request):
 class AnalyticsOverviewView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        summary="Usage across your applications (administrators see all)",
+        parameters=TIME_RANGE_PARAMETERS,
+        responses={200: AnalyticsSerializer, **error_responses(400, 401)},
+    )
     def get(self, request):
         time_range, error = time_range_or_error(request)
         if error:
@@ -39,6 +57,14 @@ class AnalyticsOverviewView(APIView):
 class ApplicationAnalyticsView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        summary="Usage for one application",
+        parameters=TIME_RANGE_PARAMETERS,
+        responses={
+            200: ApplicationAnalyticsSerializer,
+            **error_responses(400, 401, 403, 404),
+        },
+    )
     def get(self, request, application_id):
         application = get_object_or_404(
             DeveloperApplication.objects.select_related("owner"),
@@ -74,6 +100,14 @@ class ApplicationAnalyticsView(APIView):
 class APIAnalyticsView(APIView):
     permission_classes = [IsAdminRole]
 
+    @extend_schema(
+        summary="Usage for one registered API (administrator)",
+        parameters=TIME_RANGE_PARAMETERS,
+        responses={
+            200: APIAnalyticsSerializer,
+            **error_responses(400, 401, 403, 404),
+        },
+    )
     def get(self, request, api_id):
         registered_api = get_object_or_404(RegisteredAPI, pk=api_id)
         time_range, error = time_range_or_error(request)

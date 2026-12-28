@@ -1,4 +1,5 @@
 from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -7,6 +8,7 @@ from rest_framework.views import APIView
 from apps.api_keys.exceptions import APIKeyError
 from apps.api_keys.models import APIKey
 from apps.api_keys.serializers import (
+    APIKeyCreatedSerializer,
     APIKeyCreateSerializer,
     APIKeyRegenerateSerializer,
     APIKeySerializer,
@@ -19,6 +21,7 @@ from apps.api_keys.services import (
 )
 from apps.applications.models import DeveloperApplication
 from apps.applications.permissions import IsApplicationOwnerOrAdmin
+from config.openapi import error_responses
 
 
 def api_key_error_response(exc):
@@ -72,6 +75,11 @@ def get_owned_key(request, key_id):
 class ApplicationAPIKeyListCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        summary="List an application's API keys",
+        description="Returns metadata only. The full key and its hash are never included.",
+        responses={200: APIKeySerializer(many=True), **error_responses(401, 403, 404)},
+    )
     def get(self, request, application_id):
         application, error = get_owned_application(request, application_id)
         if error:
@@ -79,6 +87,12 @@ class ApplicationAPIKeyListCreateView(APIView):
         keys = list_application_keys(application)
         return Response(APIKeySerializer(keys, many=True).data)
 
+    @extend_schema(
+        summary="Generate an API key",
+        description="The full key is returned only in this response.",
+        request=APIKeyCreateSerializer,
+        responses={201: APIKeyCreatedSerializer, **error_responses(400, 401, 403, 404)},
+    )
     def post(self, request, application_id):
         application, error = get_owned_application(request, application_id)
         if error:
@@ -103,6 +117,10 @@ class ApplicationAPIKeyListCreateView(APIView):
 class APIKeyRevokeView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        summary="Revoke an API key",
+        responses={200: APIKeySerializer, **error_responses(401, 403, 404)},
+    )
     def delete(self, request, key_id):
         api_key, error = get_owned_key(request, key_id)
         if error:
@@ -114,6 +132,15 @@ class APIKeyRevokeView(APIView):
 class APIKeyRegenerateView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        summary="Replace an API key",
+        description=(
+            "The old key stops working immediately. Omit expires_at to keep the "
+            "current expiration, or send null to remove it."
+        ),
+        request=APIKeyRegenerateSerializer,
+        responses={200: APIKeyCreatedSerializer, **error_responses(400, 401, 403, 404)},
+    )
     def post(self, request, key_id):
         api_key, error = get_owned_key(request, key_id)
         if error:

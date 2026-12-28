@@ -42,7 +42,7 @@ class APIKeySerializer(serializers.ModelSerializer):
         )
         read_only_fields = fields
 
-    def get_is_active(self, obj):
+    def get_is_active(self, obj) -> bool:
         return obj.is_usable
 
 

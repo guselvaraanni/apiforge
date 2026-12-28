@@ -1,146 +1,216 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 920" role="img" aria-labelledby="title desc">
-  <title id="title">APIForge database entity-relationship diagram</title>
-  <desc id="desc">Normalized PostgreSQL schema for developers, applications, registered APIs, access grants, API keys, rate limits, usage logs, request counters, and sample catalog records.</desc>
-
-  <rect width="1280" height="920" fill="#f8fafc"/>
-  <text x="40" y="40" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="700" fill="#0f172a">APIForge - Database ER Diagram</text>
-  <text x="40" y="64" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#475569">PostgreSQL via Django ORM. Solid boxes are platform tables. Dashed boxes are sample internal catalog tables used by gateway handlers.</text>
-
-  <!-- Developer -->
-  <rect x="40" y="92" width="230" height="168" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
-  <rect x="40" y="92" width="230" height="32" rx="8" fill="#dbeafe"/>
-  <rect x="40" y="112" width="230" height="12" fill="#dbeafe"/>
-  <text x="155" y="114" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1e3a8a">Developer</text>
-  <text x="52" y="144" font-family="Consolas, monospace" font-size="11" fill="#0f172a">id  PK</text>
-  <text x="52" y="160" font-family="Consolas, monospace" font-size="11" fill="#0f172a">email  UNIQUE</text>
-  <text x="52" y="176" font-family="Consolas, monospace" font-size="11" fill="#0f172a">password  (hashed)</text>
-  <text x="52" y="192" font-family="Consolas, monospace" font-size="11" fill="#0f172a">role  developer | admin</text>
-  <text x="52" y="208" font-family="Consolas, monospace" font-size="11" fill="#0f172a">full_name, is_active</text>
-  <text x="52" y="224" font-family="Consolas, monospace" font-size="11" fill="#0f172a">created_at, updated_at</text>
-  <text x="52" y="246" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#475569">Custom user model</text>
-
-  <!-- Application -->
-  <rect x="360" y="92" width="250" height="184" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
-  <rect x="360" y="92" width="250" height="32" rx="8" fill="#dbeafe"/>
-  <rect x="360" y="112" width="250" height="12" fill="#dbeafe"/>
-  <text x="485" y="114" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1e3a8a">DeveloperApplication</text>
-  <text x="372" y="144" font-family="Consolas, monospace" font-size="11" fill="#0f172a">id  PK</text>
-  <text x="372" y="160" font-family="Consolas, monospace" font-size="11" fill="#0f172a">owner_id  FK Developer</text>
-  <text x="372" y="176" font-family="Consolas, monospace" font-size="11" fill="#0f172a">name  UNIQUE(owner, name)</text>
-  <text x="372" y="192" font-family="Consolas, monospace" font-size="11" fill="#0f172a">description</text>
-  <text x="372" y="208" font-family="Consolas, monospace" font-size="11" fill="#0f172a">status  active | inactive</text>
-  <text x="372" y="224" font-family="Consolas, monospace" font-size="11" fill="#0f172a">created_at, updated_at</text>
-  <text x="372" y="252" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#475569">Owned by one developer</text>
-
-  <!-- RegisteredAPI -->
-  <rect x="700" y="92" width="250" height="200" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
-  <rect x="700" y="92" width="250" height="32" rx="8" fill="#dbeafe"/>
-  <rect x="700" y="112" width="250" height="12" fill="#dbeafe"/>
-  <text x="825" y="114" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1e3a8a">RegisteredAPI</text>
-  <text x="712" y="144" font-family="Consolas, monospace" font-size="11" fill="#0f172a">id  PK</text>
-  <text x="712" y="160" font-family="Consolas, monospace" font-size="11" fill="#0f172a">name, slug  UNIQUE</text>
-  <text x="712" y="176" font-family="Consolas, monospace" font-size="11" fill="#0f172a">description</text>
-  <text x="712" y="192" font-family="Consolas, monospace" font-size="11" fill="#0f172a">endpoint_path</text>
-  <text x="712" y="208" font-family="Consolas, monospace" font-size="11" fill="#0f172a">http_method</text>
-  <text x="712" y="224" font-family="Consolas, monospace" font-size="11" fill="#0f172a">handler_key  UNIQUE</text>
-  <text x="712" y="240" font-family="Consolas, monospace" font-size="11" fill="#0f172a">is_active</text>
-  <text x="712" y="268" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#475569">products | customers | orders</text>
-
-  <!-- Rate limit -->
-  <rect x="980" y="92" width="260" height="184" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
-  <rect x="980" y="92" width="260" height="32" rx="8" fill="#dbeafe"/>
-  <rect x="980" y="112" width="260" height="12" fill="#dbeafe"/>
-  <text x="1110" y="114" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1e3a8a">RateLimitConfiguration</text>
-  <text x="992" y="144" font-family="Consolas, monospace" font-size="11" fill="#0f172a">id  PK</text>
-  <text x="992" y="160" font-family="Consolas, monospace" font-size="11" fill="#0f172a">application_id  FK UNIQUE</text>
-  <text x="992" y="176" font-family="Consolas, monospace" font-size="11" fill="#0f172a">requests_per_minute</text>
-  <text x="992" y="192" font-family="Consolas, monospace" font-size="11" fill="#0f172a">requests_per_hour</text>
-  <text x="992" y="208" font-family="Consolas, monospace" font-size="11" fill="#0f172a">is_enabled</text>
-  <text x="992" y="224" font-family="Consolas, monospace" font-size="11" fill="#0f172a">updated_by_id  FK</text>
-  <text x="992" y="252" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#475569">One config per application</text>
-
-  <!-- Access -->
-  <rect x="200" y="340" width="280" height="200" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
-  <rect x="200" y="340" width="280" height="32" rx="8" fill="#dbeafe"/>
-  <rect x="200" y="360" width="280" height="12" fill="#dbeafe"/>
-  <text x="340" y="362" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1e3a8a">ApplicationAPIAccess</text>
-  <text x="212" y="392" font-family="Consolas, monospace" font-size="11" fill="#0f172a">id  PK</text>
-  <text x="212" y="408" font-family="Consolas, monospace" font-size="11" fill="#0f172a">application_id  FK</text>
-  <text x="212" y="424" font-family="Consolas, monospace" font-size="11" fill="#0f172a">registered_api_id  FK</text>
-  <text x="212" y="440" font-family="Consolas, monospace" font-size="11" fill="#0f172a">UNIQUE(application, api)</text>
-  <text x="212" y="456" font-family="Consolas, monospace" font-size="11" fill="#0f172a">status pending|approved|</text>
-  <text x="212" y="472" font-family="Consolas, monospace" font-size="11" fill="#0f172a">       rejected|revoked</text>
-  <text x="212" y="488" font-family="Consolas, monospace" font-size="11" fill="#0f172a">reviewed_by_id, reviewed_at</text>
-  <text x="212" y="516" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#475569">Many-to-many with status</text>
-
-  <!-- APIKey -->
-  <rect x="540" y="340" width="280" height="216" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
-  <rect x="540" y="340" width="280" height="32" rx="8" fill="#dbeafe"/>
-  <rect x="540" y="360" width="280" height="12" fill="#dbeafe"/>
-  <text x="680" y="362" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1e3a8a">APIKey</text>
-  <text x="552" y="392" font-family="Consolas, monospace" font-size="11" fill="#0f172a">id  PK</text>
-  <text x="552" y="408" font-family="Consolas, monospace" font-size="11" fill="#0f172a">application_id  FK</text>
-  <text x="552" y="424" font-family="Consolas, monospace" font-size="11" fill="#0f172a">name</text>
-  <text x="552" y="440" font-family="Consolas, monospace" font-size="11" fill="#0f172a">key_prefix  (display only)</text>
-  <text x="552" y="456" font-family="Consolas, monospace" font-size="11" fill="#0f172a">key_hash  UNIQUE</text>
-  <text x="552" y="472" font-family="Consolas, monospace" font-size="11" fill="#0f172a">expires_at  NULLABLE</text>
-  <text x="552" y="488" font-family="Consolas, monospace" font-size="11" fill="#0f172a">revoked_at, last_used_at</text>
-  <text x="552" y="504" font-family="Consolas, monospace" font-size="11" fill="#0f172a">created_at</text>
-  <text x="552" y="532" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#475569">Raw key is never stored</text>
-
-  <!-- Counter -->
-  <rect x="880" y="340" width="300" height="184" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
-  <rect x="880" y="340" width="300" height="32" rx="8" fill="#dbeafe"/>
-  <rect x="880" y="360" width="300" height="12" fill="#dbeafe"/>
-  <text x="1030" y="362" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1e3a8a">APIRequestCounter</text>
-  <text x="892" y="392" font-family="Consolas, monospace" font-size="11" fill="#0f172a">id  PK</text>
-  <text x="892" y="408" font-family="Consolas, monospace" font-size="11" fill="#0f172a">application_id  FK</text>
-  <text x="892" y="424" font-family="Consolas, monospace" font-size="11" fill="#0f172a">window_type  minute | hour</text>
-  <text x="892" y="440" font-family="Consolas, monospace" font-size="11" fill="#0f172a">window_start</text>
-  <text x="892" y="456" font-family="Consolas, monospace" font-size="11" fill="#0f172a">request_count</text>
-  <text x="892" y="472" font-family="Consolas, monospace" font-size="11" fill="#0f172a">UNIQUE(app, type, start)</text>
-  <text x="892" y="500" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#475569">Locked during increment</text>
-
-  <!-- Usage log -->
-  <rect x="40" y="600" width="520" height="200" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
-  <rect x="40" y="600" width="520" height="32" rx="8" fill="#dbeafe"/>
-  <rect x="40" y="620" width="520" height="12" fill="#dbeafe"/>
-  <text x="300" y="622" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1e3a8a">APIUsageLog</text>
-  <text x="52" y="652" font-family="Consolas, monospace" font-size="11" fill="#0f172a">id  PK</text>
-  <text x="52" y="668" font-family="Consolas, monospace" font-size="11" fill="#0f172a">application_id  FK NULLABLE (unknown key still logged as auth failure)</text>
-  <text x="52" y="684" font-family="Consolas, monospace" font-size="11" fill="#0f172a">registered_api_id  FK NULLABLE</text>
-  <text x="52" y="700" font-family="Consolas, monospace" font-size="11" fill="#0f172a">api_key_id  FK NULLABLE  (never the raw key)</text>
-  <text x="52" y="716" font-family="Consolas, monospace" font-size="11" fill="#0f172a">http_method, request_path, status_code, duration_ms</text>
-  <text x="52" y="732" font-family="Consolas, monospace" font-size="11" fill="#0f172a">success, error_code, created_at</text>
-  <text x="52" y="760" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#475569">Indexes: (application, created_at), (registered_api, created_at), created_at</text>
-  <text x="52" y="780" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#475569">No Authorization or X-API-Key values stored</text>
-
-  <!-- Catalog -->
-  <rect x="600" y="600" width="200" height="140" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-dasharray="6 4"/>
-  <text x="700" y="628" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#0f172a">Product</text>
-  <text x="616" y="656" font-family="Consolas, monospace" font-size="11" fill="#0f172a">id, sku UNIQUE</text>
-  <text x="616" y="672" font-family="Consolas, monospace" font-size="11" fill="#0f172a">name, price</text>
-  <text x="616" y="688" font-family="Consolas, monospace" font-size="11" fill="#0f172a">is_active</text>
-  <text x="616" y="716" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#475569">Products API data</text>
-
-  <rect x="820" y="600" width="200" height="140" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-dasharray="6 4"/>
-  <text x="920" y="628" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#0f172a">Customer</text>
-  <text x="836" y="656" font-family="Consolas, monospace" font-size="11" fill="#0f172a">id, email UNIQUE</text>
-  <text x="836" y="672" font-family="Consolas, monospace" font-size="11" fill="#0f172a">full_name</text>
-  <text x="836" y="688" font-family="Consolas, monospace" font-size="11" fill="#0f172a">is_active</text>
-  <text x="836" y="716" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#475569">Customers API data</text>
-
-  <rect x="1040" y="600" width="200" height="140" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-dasharray="6 4"/>
-  <text x="1140" y="628" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#0f172a">Order</text>
-  <text x="1056" y="656" font-family="Consolas, monospace" font-size="11" fill="#0f172a">id, order_number</text>
-  <text x="1056" y="672" font-family="Consolas, monospace" font-size="11" fill="#0f172a">customer_id FK</text>
-  <text x="1056" y="688" font-family="Consolas, monospace" font-size="11" fill="#0f172a">status, total_amount</text>
-  <text x="1056" y="716" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#475569">Orders API data</text>
-
-  <!-- Relationships -->
-  <text x="40" y="840" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#0f172a">Relationships</text>
-  <text x="40" y="862" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">Developer 1-N DeveloperApplication    Application 1-N APIKey    Application 1-1 RateLimitConfiguration    Application 1-N APIRequestCounter</text>
-  <text x="40" y="882" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">Application N-N RegisteredAPI through ApplicationAPIAccess    APIUsageLog N-1 Application, RegisteredAPI, and APIKey</text>
-  <text x="40" y="902" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">Customer 1-N Order. Product, Customer, and Order are internal catalog tables, not platform access-control tables.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 1060" width="1440" height="1060" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif">
+  <title id="title">APIForge database diagram</title>
+  <desc id="desc">A developer owns applications. Each application has API access records, API keys, one rate limit configuration, request counters, and usage logs. Products, customers, and orders are separate sample tables.</desc>
+  <defs>
+    <marker id="arrow-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#64748b"/></marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#1d4ed8"/></marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#047857"/></marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#b91c1c"/></marker>
+  </defs>
+  <rect x="0" y="0" width="1440" height="1060" rx="0" fill="#ffffff" stroke="none" stroke-width="1.5"/>
+  <text x="40" y="46" font-size="28" fill="#0f172a" font-weight="700" text-anchor="start">APIForge database</text>
+  <text x="40" y="74" font-size="16" fill="#475569" text-anchor="start">The application is the centre of the model: every key, permission, limit, and counter belongs to one. Main columns are shown.</text>
+  <rect x="40" y="110" width="270" height="200" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="2"/>
+  <path d="M40 160 V118 Q40 110 48 110 H302 Q310 110 310 118 V160 Z" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/>
+  <text x="54" y="132" font-size="16" fill="#1d4ed8" font-weight="700" text-anchor="start">Developer</text>
+  <text x="54" y="151" font-size="12" fill="#475569" text-anchor="start">developers</text>
+  <text x="54" y="182" font-size="14" fill="#0f172a" text-anchor="start">id</text>
+  <text x="298" y="182" font-size="12" fill="#475569" text-anchor="end">PK</text>
+  <text x="54" y="203" font-size="14" fill="#0f172a" text-anchor="start">email</text>
+  <text x="298" y="203" font-size="12" fill="#475569" text-anchor="end">unique</text>
+  <text x="54" y="224" font-size="14" fill="#0f172a" text-anchor="start">password</text>
+  <text x="298" y="224" font-size="12" fill="#475569" text-anchor="end">hashed</text>
+  <text x="54" y="245" font-size="14" fill="#0f172a" text-anchor="start">full_name</text>
+  <text x="54" y="266" font-size="14" fill="#0f172a" text-anchor="start">role</text>
+  <text x="298" y="266" font-size="12" fill="#475569" text-anchor="end">developer | admin</text>
+  <text x="54" y="287" font-size="14" fill="#0f172a" text-anchor="start">is_active</text>
+  <rect x="40" y="350" width="270" height="200" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="2"/>
+  <path d="M40 400 V358 Q40 350 48 350 H302 Q310 350 310 358 V400 Z" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/>
+  <text x="54" y="372" font-size="16" fill="#1d4ed8" font-weight="700" text-anchor="start">RateLimitConfiguration</text>
+  <text x="54" y="391" font-size="12" fill="#475569" text-anchor="start">rate_limit_configurations</text>
+  <text x="54" y="422" font-size="14" fill="#0f172a" text-anchor="start">id</text>
+  <text x="298" y="422" font-size="12" fill="#475569" text-anchor="end">PK</text>
+  <text x="54" y="443" font-size="14" fill="#0f172a" text-anchor="start">application_id</text>
+  <text x="298" y="443" font-size="12" fill="#475569" text-anchor="end">FK, unique</text>
+  <text x="54" y="464" font-size="14" fill="#0f172a" text-anchor="start">requests_per_minute</text>
+  <text x="298" y="464" font-size="12" fill="#475569" text-anchor="end">default 100</text>
+  <text x="54" y="485" font-size="14" fill="#0f172a" text-anchor="start">requests_per_hour</text>
+  <text x="298" y="485" font-size="12" fill="#475569" text-anchor="end">default 1000</text>
+  <text x="54" y="506" font-size="14" fill="#0f172a" text-anchor="start">is_enabled</text>
+  <text x="54" y="527" font-size="14" fill="#0f172a" text-anchor="start">updated_by_id</text>
+  <text x="298" y="527" font-size="12" fill="#475569" text-anchor="end">FK Developer, null</text>
+  <rect x="40" y="590" width="270" height="200" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="2"/>
+  <path d="M40 640 V598 Q40 590 48 590 H302 Q310 590 310 598 V640 Z" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/>
+  <text x="54" y="612" font-size="16" fill="#1d4ed8" font-weight="700" text-anchor="start">APIRequestCounter</text>
+  <text x="54" y="631" font-size="12" fill="#475569" text-anchor="start">api_request_counters</text>
+  <text x="54" y="662" font-size="14" fill="#0f172a" text-anchor="start">id</text>
+  <text x="298" y="662" font-size="12" fill="#475569" text-anchor="end">PK</text>
+  <text x="54" y="683" font-size="14" fill="#0f172a" text-anchor="start">application_id</text>
+  <text x="298" y="683" font-size="12" fill="#475569" text-anchor="end">FK</text>
+  <text x="54" y="704" font-size="14" fill="#0f172a" text-anchor="start">window_type</text>
+  <text x="298" y="704" font-size="12" fill="#475569" text-anchor="end">minute | hour</text>
+  <text x="54" y="725" font-size="14" fill="#0f172a" text-anchor="start">window_start</text>
+  <text x="54" y="746" font-size="14" fill="#0f172a" text-anchor="start">request_count</text>
+  <text x="54" y="776" font-size="12" fill="#475569" text-anchor="start">Unique: application + type + start</text>
+  <rect x="410" y="110" width="270" height="720" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="2"/>
+  <path d="M410 160 V118 Q410 110 418 110 H672 Q680 110 680 118 V160 Z" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/>
+  <text x="424" y="132" font-size="16" fill="#1d4ed8" font-weight="700" text-anchor="start">DeveloperApplication</text>
+  <text x="424" y="151" font-size="12" fill="#475569" text-anchor="start">developer_applications</text>
+  <text x="424" y="182" font-size="14" fill="#0f172a" text-anchor="start">id</text>
+  <text x="668" y="182" font-size="12" fill="#475569" text-anchor="end">PK</text>
+  <text x="424" y="203" font-size="14" fill="#0f172a" text-anchor="start">owner_id</text>
+  <text x="668" y="203" font-size="12" fill="#475569" text-anchor="end">FK Developer</text>
+  <text x="424" y="224" font-size="14" fill="#0f172a" text-anchor="start">name</text>
+  <text x="668" y="224" font-size="12" fill="#475569" text-anchor="end">unique per owner</text>
+  <text x="424" y="245" font-size="14" fill="#0f172a" text-anchor="start">description</text>
+  <text x="424" y="266" font-size="14" fill="#0f172a" text-anchor="start">status</text>
+  <text x="668" y="266" font-size="12" fill="#475569" text-anchor="end">active | inactive</text>
+  <text x="424" y="287" font-size="14" fill="#0f172a" text-anchor="start">created_at</text>
+  <text x="424" y="308" font-size="14" fill="#0f172a" text-anchor="start">updated_at</text>
+  <rect x="780" y="110" width="270" height="222" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="2"/>
+  <path d="M780 160 V118 Q780 110 788 110 H1042 Q1050 110 1050 118 V160 Z" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/>
+  <text x="794" y="132" font-size="16" fill="#1d4ed8" font-weight="700" text-anchor="start">ApplicationAPIAccess</text>
+  <text x="794" y="151" font-size="12" fill="#475569" text-anchor="start">application_api_access</text>
+  <text x="794" y="182" font-size="14" fill="#0f172a" text-anchor="start">id</text>
+  <text x="1038" y="182" font-size="12" fill="#475569" text-anchor="end">PK</text>
+  <text x="794" y="203" font-size="14" fill="#0f172a" text-anchor="start">application_id</text>
+  <text x="1038" y="203" font-size="12" fill="#475569" text-anchor="end">FK</text>
+  <text x="794" y="224" font-size="14" fill="#0f172a" text-anchor="start">registered_api_id</text>
+  <text x="1038" y="224" font-size="12" fill="#475569" text-anchor="end">FK</text>
+  <text x="794" y="245" font-size="14" fill="#0f172a" text-anchor="start">status</text>
+  <text x="794" y="266" font-size="14" fill="#0f172a" text-anchor="start">reviewed_by_id</text>
+  <text x="1038" y="266" font-size="12" fill="#475569" text-anchor="end">FK Developer, null</text>
+  <text x="794" y="298" font-size="12" fill="#475569" text-anchor="start">Status: pending, approved, rejected, revoked</text>
+  <text x="794" y="318" font-size="12" fill="#475569" text-anchor="start">Unique: application + API</text>
+  <rect x="780" y="350" width="270" height="200" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="2"/>
+  <path d="M780 400 V358 Q780 350 788 350 H1042 Q1050 350 1050 358 V400 Z" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/>
+  <text x="794" y="372" font-size="16" fill="#1d4ed8" font-weight="700" text-anchor="start">APIKey</text>
+  <text x="794" y="391" font-size="12" fill="#475569" text-anchor="start">api_keys</text>
+  <text x="794" y="422" font-size="14" fill="#0f172a" text-anchor="start">id</text>
+  <text x="1038" y="422" font-size="12" fill="#475569" text-anchor="end">PK</text>
+  <text x="794" y="443" font-size="14" fill="#0f172a" text-anchor="start">application_id</text>
+  <text x="1038" y="443" font-size="12" fill="#475569" text-anchor="end">FK</text>
+  <text x="794" y="464" font-size="14" fill="#0f172a" text-anchor="start">key_prefix</text>
+  <text x="1038" y="464" font-size="12" fill="#475569" text-anchor="end">for display</text>
+  <text x="794" y="485" font-size="14" fill="#0f172a" text-anchor="start">key_hash</text>
+  <text x="1038" y="485" font-size="12" fill="#475569" text-anchor="end">unique, HMAC</text>
+  <text x="794" y="506" font-size="14" fill="#0f172a" text-anchor="start">expires_at</text>
+  <text x="1038" y="506" font-size="12" fill="#475569" text-anchor="end">null</text>
+  <text x="794" y="527" font-size="14" fill="#0f172a" text-anchor="start">revoked_at</text>
+  <text x="1038" y="527" font-size="12" fill="#475569" text-anchor="end">null</text>
+  <rect x="780" y="590" width="270" height="240" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="2"/>
+  <path d="M780 640 V598 Q780 590 788 590 H1042 Q1050 590 1050 598 V640 Z" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/>
+  <text x="794" y="612" font-size="16" fill="#1d4ed8" font-weight="700" text-anchor="start">APIUsageLog</text>
+  <text x="794" y="631" font-size="12" fill="#475569" text-anchor="start">api_usage_logs</text>
+  <text x="794" y="662" font-size="14" fill="#0f172a" text-anchor="start">id</text>
+  <text x="1038" y="662" font-size="12" fill="#475569" text-anchor="end">PK</text>
+  <text x="794" y="683" font-size="14" fill="#0f172a" text-anchor="start">application_id</text>
+  <text x="1038" y="683" font-size="12" fill="#475569" text-anchor="end">FK, null</text>
+  <text x="794" y="704" font-size="14" fill="#0f172a" text-anchor="start">registered_api_id</text>
+  <text x="1038" y="704" font-size="12" fill="#475569" text-anchor="end">FK, null</text>
+  <text x="794" y="725" font-size="14" fill="#0f172a" text-anchor="start">api_key_id</text>
+  <text x="1038" y="725" font-size="12" fill="#475569" text-anchor="end">FK, null</text>
+  <text x="794" y="746" font-size="14" fill="#0f172a" text-anchor="start">http_method, request_path</text>
+  <text x="794" y="767" font-size="14" fill="#0f172a" text-anchor="start">status_code, duration_ms</text>
+  <text x="794" y="788" font-size="14" fill="#0f172a" text-anchor="start">success, error_code</text>
+  <text x="794" y="809" font-size="14" fill="#0f172a" text-anchor="start">created_at</text>
+  <rect x="1130" y="110" width="270" height="222" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="2"/>
+  <path d="M1130 160 V118 Q1130 110 1138 110 H1392 Q1400 110 1400 118 V160 Z" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/>
+  <text x="1144" y="132" font-size="16" fill="#1d4ed8" font-weight="700" text-anchor="start">RegisteredAPI</text>
+  <text x="1144" y="151" font-size="12" fill="#475569" text-anchor="start">registered_apis</text>
+  <text x="1144" y="182" font-size="14" fill="#0f172a" text-anchor="start">id</text>
+  <text x="1388" y="182" font-size="12" fill="#475569" text-anchor="end">PK</text>
+  <text x="1144" y="203" font-size="14" fill="#0f172a" text-anchor="start">name</text>
+  <text x="1388" y="203" font-size="12" fill="#475569" text-anchor="end">unique</text>
+  <text x="1144" y="224" font-size="14" fill="#0f172a" text-anchor="start">slug</text>
+  <text x="1388" y="224" font-size="12" fill="#475569" text-anchor="end">unique</text>
+  <text x="1144" y="245" font-size="14" fill="#0f172a" text-anchor="start">endpoint_path</text>
+  <text x="1144" y="266" font-size="14" fill="#0f172a" text-anchor="start">http_method</text>
+  <text x="1144" y="287" font-size="14" fill="#0f172a" text-anchor="start">handler_key</text>
+  <text x="1388" y="287" font-size="12" fill="#475569" text-anchor="end">unique</text>
+  <text x="1144" y="308" font-size="14" fill="#0f172a" text-anchor="start">is_active</text>
+  <text x="545" y="440" font-size="14" fill="#475569" text-anchor="middle">Tables on the left and right</text>
+  <text x="545" y="461" font-size="14" fill="#475569" text-anchor="middle">connect through this one.</text>
+  <path d="M310 210 L410 210" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <path d="M321 202 L321 218" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <path d="M395 210 L410 202 M395 210 L410 218" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <text x="360.0" y="198" font-size="13" fill="#475569" text-anchor="middle">owns</text>
+  <path d="M310 450 L410 450" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <path d="M321 442 L321 458" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <path d="M399 442 L399 458" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <text x="360.0" y="438" font-size="13" fill="#475569" text-anchor="middle">has one</text>
+  <path d="M310 690 L410 690" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <path d="M325 690 L310 682 M325 690 L310 698" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <path d="M399 682 L399 698" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <text x="360.0" y="678" font-size="13" fill="#475569" text-anchor="middle">counted in</text>
+  <path d="M680 210 L780 210" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <path d="M691 202 L691 218" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <path d="M765 210 L780 202 M765 210 L780 218" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <text x="730.0" y="198" font-size="13" fill="#475569" text-anchor="middle">requests</text>
+  <path d="M680 450 L780 450" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <path d="M691 442 L691 458" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <path d="M765 450 L780 442 M765 450 L780 458" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <text x="730.0" y="438" font-size="13" fill="#475569" text-anchor="middle">has</text>
+  <path d="M680 700 L780 700" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <path d="M691 692 L691 708" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <circle cx="700" cy="700" r="5" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+  <path d="M765 700 L780 692 M765 700 L780 708" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <text x="730.0" y="688" font-size="13" fill="#475569" text-anchor="middle">produces</text>
+  <path d="M1050 210 L1130 210" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <path d="M1065 210 L1050 202 M1065 210 L1050 218" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <path d="M1119 202 L1119 218" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <text x="1090.0" y="198" font-size="13" fill="#475569" text-anchor="middle">for</text>
+  <path d="M915 550 L915 590" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <path d="M907 558 L923 558" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <circle cx="915" cy="566" r="5" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+  <path d="M915 577 L907 590 M915 577 L923 590" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <text x="932" y="575" font-size="13" fill="#475569" text-anchor="start">used in</text>
+  <path d="M1265 332 L1265 700 L1050 700" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <path d="M1257 343 L1273 343" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <circle cx="1265" cy="352" r="5" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+  <path d="M1065 700 L1050 692 M1065 700 L1050 708" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <text x="1160" y="688" font-size="13" fill="#475569" text-anchor="middle">called in</text>
+  <rect x="40" y="860" width="1000" height="170" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text x="60" y="888" font-size="16" fill="#475569" font-weight="700" text-anchor="start">Sample catalog</text>
+  <text x="60" y="910" font-size="13" fill="#475569" text-anchor="start">Data returned by</text>
+  <text x="60" y="928" font-size="13" fill="#475569" text-anchor="start">the gateway handlers.</text>
+  <text x="60" y="946" font-size="13" fill="#475569" text-anchor="start">Not linked to the</text>
+  <text x="60" y="964" font-size="13" fill="#475569" text-anchor="start">tables above.</text>
+  <rect x="220" y="880" width="220" height="130" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="234" y="904" font-size="16" fill="#0f172a" font-weight="700" text-anchor="start">Product</text>
+  <text x="234" y="922" font-size="12" fill="#475569" text-anchor="start">catalog_products</text>
+  <text x="234" y="946" font-size="13" fill="#0f172a" text-anchor="start">sku (unique)</text>
+  <text x="234" y="965" font-size="13" fill="#0f172a" text-anchor="start">name, price</text>
+  <text x="234" y="984" font-size="13" fill="#0f172a" text-anchor="start">is_active</text>
+  <rect x="490" y="880" width="220" height="130" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="504" y="904" font-size="16" fill="#0f172a" font-weight="700" text-anchor="start">Customer</text>
+  <text x="504" y="922" font-size="12" fill="#475569" text-anchor="start">catalog_customers</text>
+  <text x="504" y="946" font-size="13" fill="#0f172a" text-anchor="start">email (unique)</text>
+  <text x="504" y="965" font-size="13" fill="#0f172a" text-anchor="start">full_name</text>
+  <text x="504" y="984" font-size="13" fill="#0f172a" text-anchor="start">is_active</text>
+  <rect x="800" y="880" width="220" height="130" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="814" y="904" font-size="16" fill="#0f172a" font-weight="700" text-anchor="start">Order</text>
+  <text x="814" y="922" font-size="12" fill="#475569" text-anchor="start">catalog_orders</text>
+  <text x="814" y="946" font-size="13" fill="#0f172a" text-anchor="start">order_number (unique)</text>
+  <text x="814" y="965" font-size="13" fill="#0f172a" text-anchor="start">customer_id (FK)</text>
+  <text x="814" y="984" font-size="13" fill="#0f172a" text-anchor="start">status, total_amount</text>
+  <path d="M710 945 L800 945" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <path d="M721 937 L721 953" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <path d="M785 945 L800 937 M785 945 L800 953" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <text x="755.0" y="933" font-size="13" fill="#475569" text-anchor="middle">places</text>
+  <rect x="1080" y="860" width="320" height="170" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="1100" y="888" font-size="16" fill="#0f172a" font-weight="700" text-anchor="start">How to read the lines</text>
+  <path d="M1100 916 L1160 916" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <path d="M1149 908 L1149 924" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <text x="1176" y="921" font-size="14" fill="#0f172a" text-anchor="start">exactly one</text>
+  <path d="M1100 950 L1160 950" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <path d="M1145 950 L1160 942 M1145 950 L1160 958" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <text x="1176" y="955" font-size="14" fill="#0f172a" text-anchor="start">many</text>
+  <path d="M1290 916 L1330 916" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <path d="M1319 908 L1319 924" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <circle cx="1310" cy="916" r="5" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+  <text x="1340" y="921" font-size="14" fill="#0f172a" text-anchor="start">0 or 1</text>
+  <text x="1100" y="986" font-size="13" fill="#475569" text-anchor="start">null means the value can be empty.</text>
+  <text x="1100" y="1006" font-size="13" fill="#475569" text-anchor="start">Usage logs stay if their parent is deleted.</text>
 </svg>

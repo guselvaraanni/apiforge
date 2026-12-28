@@ -1,6 +1,7 @@
 import time
 
 from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import extend_schema
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -10,9 +11,13 @@ from apps.applications.models import DeveloperApplication
 from apps.applications.permissions import IsApplicationOwnerOrAdmin
 from apps.developers.permissions import IsAdminRole
 from apps.gateway.exceptions import GatewayError
-from apps.gateway.serializers import RateLimitConfigurationSerializer
+from apps.gateway.serializers import (
+    GatewayResponseSerializer,
+    RateLimitConfigurationSerializer,
+)
 from apps.gateway.services import dispatch_gateway_request
 from apps.gateway.throttling import get_or_create_rate_limit
+from config.openapi import error_responses
 
 
 class GatewayDispatchView(APIView):
@@ -58,9 +63,20 @@ class GatewayDispatchView(APIView):
         )
         return response
 
+    @extend_schema(
+        summary="Call a registered API with an API key",
+        auth=[{"ApiKeyAuth": []}],
+        responses={
+            200: GatewayResponseSerializer,
+            **error_responses(401, 403, 404, 405, 429, 500),
+        },
+    )
+    def get(self, request, api_slug):
+        return self.handle_gateway_request(request, api_slug)
+
     # Every method uses the same path so rejected methods are logged too.
     # The registered API decides which method is actually allowed.
-    get = post = put = patch = delete = handle_gateway_request
+    post = put = patch = delete = extend_schema(exclude=True)(handle_gateway_request)
 
 
 class ApplicationRateLimitView(APIView):
@@ -84,6 +100,13 @@ class ApplicationRateLimitView(APIView):
             )
         return application, None
 
+    @extend_schema(
+        summary="Show an application's request limits",
+        responses={
+            200: RateLimitConfigurationSerializer,
+            **error_responses(401, 403, 404),
+        },
+    )
     def get(self, request, application_id):
         application, error = self.get_application(request, application_id)
         if error:
@@ -91,6 +114,14 @@ class ApplicationRateLimitView(APIView):
         config = get_or_create_rate_limit(application)
         return Response(RateLimitConfigurationSerializer(config).data)
 
+    @extend_schema(
+        summary="Change an application's request limits (administrator)",
+        request=RateLimitConfigurationSerializer,
+        responses={
+            200: RateLimitConfigurationSerializer,
+            **error_responses(400, 401, 403, 404),
+        },
+    )
     def put(self, request, application_id):
         if not IsAdminRole().has_permission(request, self):
             return Response(
