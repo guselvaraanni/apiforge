@@ -94,4 +94,44 @@ Authorization: Bearer <access_token>
 
 Public registration always creates a `developer` account. Administrator accounts are created separately.
 
+## Application management
+
+A developer owns one or more applications. Ownership is taken from the JWT user and cannot be set by the client.
+
+```http
+POST http://127.0.0.1:8005/api/v1/applications
+Authorization: Bearer <access_token>
+Content-Type: application/json
+
+{
+  "name": "Shopping Mobile App",
+  "description": "Mobile client for catalog APIs"
+}
+```
+
+```http
+GET http://127.0.0.1:8005/api/v1/applications
+Authorization: Bearer <access_token>
+```
+
+Developers see only their own applications. Administrators can list every application. `DELETE` deactivates an application instead of removing its row.
+
+## API registry
+
+Registered APIs describe the internal Products, Customers, and Orders handlers. Client applications will call those handlers through the gateway in a later phase.
+
+```http
+GET http://127.0.0.1:8005/api/v1/apis
+Authorization: Bearer <access_token>
+```
+
+Only administrators can create or update registered APIs.
+
+Relationships in this phase:
+
+- One developer owns many applications.
+- Each application belongs to one developer.
+- Products, Customers, and Orders are sample catalog tables used by the internal handlers.
+- One customer can have many orders.
+
 The full architecture, API keys, gateway, and analytics documentation will be completed in later phases.
