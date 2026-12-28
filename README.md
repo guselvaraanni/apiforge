@@ -134,4 +134,42 @@ Relationships in this phase:
 - Products, Customers, and Orders are sample catalog tables used by the internal handlers.
 - One customer can have many orders.
 
+## API access management
+
+An application must request access to a registered API. Access starts as `pending` and becomes usable only after an administrator approves it.
+
+```http
+POST http://127.0.0.1:8005/api/v1/applications/1/access-requests
+Authorization: Bearer <developer_access_token>
+Content-Type: application/json
+
+{
+  "api_id": 1
+}
+```
+
+```http
+GET http://127.0.0.1:8005/api/v1/access-requests
+Authorization: Bearer <admin_access_token>
+```
+
+```http
+POST http://127.0.0.1:8005/api/v1/access-requests/1/approve
+Authorization: Bearer <admin_access_token>
+```
+
+Administrators can also reject a pending request or revoke approved access:
+
+```http
+POST http://127.0.0.1:8005/api/v1/access-requests/1/reject
+POST http://127.0.0.1:8005/api/v1/applications/1/permissions/1/revoke
+```
+
+```http
+GET http://127.0.0.1:8005/api/v1/applications/1/permissions
+Authorization: Bearer <developer_access_token>
+```
+
+Only `approved` access will be accepted by the gateway in a later phase. Pending, rejected, and revoked records do not grant permission.
+
 The full architecture, API keys, gateway, and analytics documentation will be completed in later phases.
