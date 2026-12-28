@@ -196,4 +196,26 @@ POST http://127.0.0.1:8005/api/v1/keys/1/regenerate
 
 Keys are generated with Python `secrets`, stored as HMAC-SHA256 hashes, and can expire or be revoked. Regenerating a key replaces the stored hash immediately, so the previous key stops working.
 
-The full architecture, gateway, and analytics documentation will be completed in later phases.
+## API gateway
+
+Client applications call protected APIs through the gateway with an API key. JWT is not accepted on gateway routes.
+
+```http
+GET http://127.0.0.1:8005/api/v1/gateway/products
+X-API-Key: <generated_api_key>
+```
+
+The same pattern applies to `/api/v1/gateway/customers` and `/api/v1/gateway/orders`.
+
+The gateway:
+
+1. Extracts `X-API-Key`.
+2. Validates the key hash, revocation, and expiration.
+3. Loads the owning application.
+4. Resolves the registered API from the route slug.
+5. Checks that access is approved.
+6. Dispatches only to an internal handler from the explicit handler map.
+
+Unknown routes are rejected. The gateway does not proxy user-supplied URLs.
+
+The full architecture and analytics documentation will be completed in later phases.

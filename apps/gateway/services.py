@@ -1,0 +1,73 @@
+import logging
+
+from django.utils import timezone
+
+from apps.api_access.services import application_has_approved_access
+from apps.api_registry.handlers import get_handler
+from apps.api_registry.models import RegisteredAPI
+from apps.gateway.authentication import authenticate_api_key
+from apps.gateway.exceptions import GatewayError
+
+logger = logging.getLogger("apiforge")
+
+
+def resolve_registered_api(api_slug, http_method):
+    try:
+        registered_api = RegisteredAPI.objects.get(slug=api_slug)
+    except RegisteredAPI.DoesNotExist as exc:
+        raise GatewayError(
+            "Unknown gateway route.",
+            code="unknown_gateway_route",
+            status_code=404,
+        ) from exc
+
+    if registered_api.http_method != http_method:
+        raise GatewayError(
+            "HTTP method is not allowed for this API.",
+            code="method_not_allowed",
+            status_code=405,
+        )
+    if not registered_api.is_active:
+        raise GatewayError(
+            "This API is currently inactive.",
+            code="api_inactive",
+            status_code=403,
+        )
+    if get_handler(registered_api.handler_key) is None:
+        raise GatewayError(
+            "No internal handler is registered for this API.",
+            code="handler_not_found",
+            status_code=404,
+        )
+    return registered_api
+
+
+def dispatch_gateway_request(*, request, api_slug):
+    api_key = authenticate_api_key(request)
+    application = api_key.application
+    registered_api = resolve_registered_api(api_slug, request.method)
+
+    if not application_has_approved_access(application, registered_api):
+        raise GatewayError(
+            "This application does not have access to the requested API.",
+            code="access_denied",
+            status_code=403,
+        )
+
+    handler = get_handler(registered_api.handler_key)
+    payload = handler()
+
+    api_key.last_used_at = timezone.now()
+    api_key.save(update_fields=["last_used_at"])
+    logger.info(
+        "Gateway request completed application_id=%s api_id=%s key_id=%s path=%s",
+        application.id,
+        registered_api.id,
+        api_key.id,
+        request.path,
+    )
+    return {
+        "api": registered_api.slug,
+        "application_id": application.id,
+        "data": payload,
+    }

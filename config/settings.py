@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "apps.api_registry",
     "apps.api_access",
     "apps.api_keys",
+    "apps.gateway",
 ]
 
 MIDDLEWARE = [
