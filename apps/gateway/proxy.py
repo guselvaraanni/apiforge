@@ -1,11 +1,13 @@
 """Entry point for /gateway/<slug>/<path>."""
 
 import logging
+import time
 
 from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
+from apps.analytics.services import record_usage
 from apps.client_apps.models import Endpoint
 from apps.gateway.authentication import authenticate_api_key
 from apps.gateway.exceptions import GatewayError
@@ -17,12 +19,15 @@ from config.exceptions import error_body
 logger = logging.getLogger("apiforge")
 
 
-def handle_request(request, slug, path):
+def handle_request(request, slug, path, context):
     if request.method not in Endpoint.Method.values:
         raise GatewayError("This method is not allowed.", "method_not_allowed", 405)
 
     client_app = find_client_app(slug)
     api_key = authenticate_api_key(request, client_app)
+    # Saved here so failed requests are still logged against the caller.
+    context["api_key"] = api_key
+
     path = clean_path(path)
     check_access(api_key.consumer, path)
 
@@ -41,10 +46,23 @@ def handle_request(request, slug, path):
 # Callers use API keys, not browser cookies, so CSRF checks don't apply.
 @csrf_exempt
 def gateway(request, slug, path=""):
+    started = time.perf_counter()
+    context = {}
+    error_code = ""
+
     try:
-        return handle_request(request, slug, path)
+        response = handle_request(request, slug, path, context)
     except GatewayError as exc:
+        error_code = exc.code
         response = JsonResponse(error_body(exc.code, exc.message), status=exc.status_code)
         for name, value in exc.headers.items():
             response[name] = value
-        return response
+
+    duration_ms = int((time.perf_counter() - started) * 1000)
+    try:
+        record_usage(
+            request, response.status_code, duration_ms, error_code, context.get("api_key")
+        )
+    except Exception:
+        logger.exception("Could not record usage path=%s", request.path)
+    return response

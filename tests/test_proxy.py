@@ -3,6 +3,7 @@ import copy
 import pytest
 from django.http import JsonResponse
 
+from apps.analytics.models import APIUsageLog
 from apps.api_access.models import ServiceAccess
 from apps.api_keys.crypto import hash_api_key
 from apps.api_keys.models import APIKey
@@ -137,3 +138,19 @@ def test_learning_endpoints(client, key, monkeypatch):
     monkeypatch.setattr("apps.gateway.learning.MAX_LEARNED", 1)
     assert call(client, "shopeasy/products").status_code == 200
     assert Endpoint.objects.count() == 1
+
+
+def test_requests_are_logged(client, key, developer, dev_client):
+    developer.client_app = key.consumer.client_app
+    developer.save()
+
+    call(client, "shopeasy/products")
+    call(client, "shopeasy/orders")
+    call(client, "shopeasy/products", raw_key="")
+
+    assert APIUsageLog.objects.get(status_code=403).error_code == "access_denied"
+    body = dev_client.get("/api/v1/analytics/overview").json()
+    # The request without a key has no known consumer, so it isn't shown here.
+    assert body["total_requests"] == 2
+    assert body["successful_requests"] == 1
+    assert body["requests_per_consumer"][0]["name"] == "Partner"

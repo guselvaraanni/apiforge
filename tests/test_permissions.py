@@ -2,6 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from apps.client_apps.models import ClientApp
 from apps.developers.models import Developer
 from apps.developers.permissions import IsAppAdmin
 from tests.conftest import client_for
@@ -27,13 +28,12 @@ def test_app_admin_permission(developer, other_developer):
     assert check(SimpleNamespace(user=other_developer), None) is False
 
 
-def test_viewer_can_read_but_not_write(application):
+def test_viewer_can_read_but_not_write():
+    app = ClientApp.objects.create(name="ShopEasy", slug="shopeasy", target="shopeasy")
     viewer = client_for(
-        Developer.objects.create_user(
-            email="viewer@example.com", client_app=application.client_app
-        )
+        Developer.objects.create_user(email="viewer@example.com", client_app=app)
     )
-    url = f"/api/v1/client-apps/{application.client_app_id}/services"
+    url = f"/api/v1/client-apps/{app.id}/services"
     assert viewer.get(url).status_code == 200
     response = viewer.post(url, {"name": "Orders", "prefix": "orders"}, format="json")
     assert response.status_code == 403

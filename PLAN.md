@@ -286,7 +286,7 @@ Work on one sub-phase, check it, commit it, then move on.
 - [x] 5.3 Check service access
 - [x] 5.4 Forward requests to demo apps
 - [x] 5.5 Learn unknown endpoints from traffic
-- [ ] 5.6 Remove the old gateway and `api_registry`
+- [x] 5.6 Remove the old gateway and `api_registry`
 
 ### Phase 6: Limits and quotas
 - [ ] 6.1 Plans with per-minute limits

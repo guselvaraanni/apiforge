@@ -26,9 +26,6 @@ class Migration(migrations.Migration):
                 'db_table': 'service_access',
             },
         ),
-        migrations.DeleteModel(
-            name='ApplicationAPIAccess',
-        ),
         migrations.AddConstraint(
             model_name='serviceaccess',
             constraint=models.UniqueConstraint(fields=('consumer', 'service'), name='unique_service_access'),

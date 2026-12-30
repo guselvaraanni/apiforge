@@ -8,7 +8,6 @@ class APIUsageLogAdmin(admin.ModelAdmin):
     list_display = (
         "created_at",
         "application",
-        "registered_api",
         "http_method",
         "request_path",
         "status_code",

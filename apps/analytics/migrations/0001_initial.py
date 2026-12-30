@@ -10,7 +10,6 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('api_keys', '0001_initial'),
-        ('api_registry', '0002_seed_registry_and_catalog'),
         ('applications', '0001_initial'),
     ]
 
@@ -28,12 +27,11 @@ class Migration(migrations.Migration):
                 ('created_at', models.DateTimeField(auto_now_add=True, db_index=True)),
                 ('api_key', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='usage_logs', to='api_keys.apikey')),
                 ('application', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='usage_logs', to='applications.developerapplication')),
-                ('registered_api', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='usage_logs', to='api_registry.registeredapi')),
             ],
             options={
                 'db_table': 'api_usage_logs',
                 'ordering': ['-created_at'],
-                'indexes': [models.Index(fields=['application', 'created_at'], name='api_usage_l_applica_42f6b1_idx'), models.Index(fields=['registered_api', 'created_at'], name='api_usage_l_registe_9a6958_idx')],
+                'indexes': [models.Index(fields=['application', 'created_at'], name='api_usage_l_applica_42f6b1_idx')],
             },
         ),
     ]

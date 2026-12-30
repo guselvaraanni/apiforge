@@ -14,8 +14,8 @@ def extract_api_key(request):
     return raw_key
 
 
-def authenticate_api_key(request, client_app=None):
-    """Return the caller's key. With client_app, the key must belong to it."""
+def authenticate_api_key(request, client_app):
+    """Return the caller's key, which must belong to this client app."""
     raw_key = extract_api_key(request)
     try:
         return validate_api_key(raw_key, client_app)

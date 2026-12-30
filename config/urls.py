@@ -13,10 +13,8 @@ urlpatterns = [
     path("api/v1/", include("apps.developers.urls")),
     path("api/v1/", include("apps.client_apps.urls")),
     path("api/v1/", include("apps.applications.urls")),
-    path("api/v1/", include("apps.api_registry.urls")),
     path("api/v1/", include("apps.api_access.urls")),
     path("api/v1/", include("apps.api_keys.urls")),
-    path("api/v1/", include("apps.gateway.urls")),
     path("api/v1/", include("apps.analytics.urls")),
     path("gateway/<slug:slug>/<path:path>", gateway, name="gateway"),
     # Catches /gateway/<slug>/ so it gets a JSON error too.

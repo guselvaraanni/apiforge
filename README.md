@@ -2,7 +2,7 @@
 
 APIForge is a shared API gateway and dashboard for companies that offer APIs to their customers. It handles API keys, access control, rate limits and request logs in one place.
 
-> **Version 2 is in progress.** The sections down to [Roadmap](#roadmap) describe what we are building. The [old version](#current-version-v1) below them describes v1. Its features are being replaced, so some of those steps no longer work.
+> **Version 2 is in progress.** The sections down to [Roadmap](#roadmap) describe what we are building. The [old version](#current-version-v1) below them describes v1. Most of its features have been replaced, so only the setup steps still apply. The full README is rewritten in Phase 9.
 
 ## The problem we are solving
 
@@ -178,7 +178,7 @@ python manage.py create_superadmin admin@example.com
 python manage.py runserver 127.0.0.1:8005
 ```
 
-`migrate` also adds the Products, Customers, and Orders APIs with sample data. `create_superadmin` asks for a password and creates an account with the `super_admin` role. Add `--name "Your Name"` to set a display name. Public sign-up is turned off.
+`create_superadmin` asks for a password and creates an account with the `super_admin` role. Add `--name "Your Name"` to set a display name. Public sign-up is turned off.
 
 | Page | Address |
 |---|---|

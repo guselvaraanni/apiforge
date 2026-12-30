@@ -9,13 +9,6 @@ class APIUsageLog(models.Model):
         blank=True,
         related_name="usage_logs",
     )
-    registered_api = models.ForeignKey(
-        "api_registry.RegisteredAPI",
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="usage_logs",
-    )
     api_key = models.ForeignKey(
         "api_keys.APIKey",
         on_delete=models.SET_NULL,
@@ -36,7 +29,6 @@ class APIUsageLog(models.Model):
         ordering = ["-created_at"]
         indexes = [
             models.Index(fields=["application", "created_at"]),
-            models.Index(fields=["registered_api", "created_at"]),
         ]
 
     def __str__(self):
