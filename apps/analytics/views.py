@@ -18,7 +18,7 @@ from apps.analytics.services import (
 from apps.api_registry.models import RegisteredAPI
 from apps.applications.models import DeveloperApplication
 from apps.applications.permissions import IsApplicationOwnerOrAdmin
-from apps.developers.permissions import IsAdminRole
+from apps.developers.permissions import IsSuperAdmin
 from config.openapi import error_responses
 
 TIME_RANGE_PARAMETERS = [
@@ -98,7 +98,7 @@ class ApplicationAnalyticsView(APIView):
 
 
 class APIAnalyticsView(APIView):
-    permission_classes = [IsAdminRole]
+    permission_classes = [IsSuperAdmin]
 
     @extend_schema(
         summary="Usage for one registered API (administrator)",

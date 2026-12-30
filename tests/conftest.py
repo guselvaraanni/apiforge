@@ -38,7 +38,9 @@ def password():
 
 @pytest.fixture
 def developer():
-    return Developer.objects.create_user(email="dev@example.com", password=PASSWORD)
+    return Developer.objects.create_user(
+        email="dev@example.com", password=PASSWORD, role=Developer.Role.APP_ADMIN
+    )
 
 
 @pytest.fixture

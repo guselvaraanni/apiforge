@@ -1,7 +1,6 @@
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -18,11 +17,12 @@ from apps.applications.services import (
     list_applications_for_user,
     update_application,
 )
+from apps.developers.permissions import CanManageOrReadOnly
 from config.openapi import error_responses
 
 
 class ApplicationListCreateView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [CanManageOrReadOnly]
 
     @extend_schema(
         summary="List your applications (administrators see all)",
@@ -55,7 +55,7 @@ class ApplicationListCreateView(APIView):
 
 
 class ApplicationDetailView(APIView):
-    permission_classes = [IsAuthenticated, IsApplicationOwnerOrAdmin]
+    permission_classes = [CanManageOrReadOnly, IsApplicationOwnerOrAdmin]
 
     def get_application(self, request, application_id):
         application = get_object_or_404(

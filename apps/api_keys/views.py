@@ -1,7 +1,6 @@
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -21,6 +20,7 @@ from apps.api_keys.services import (
 )
 from apps.applications.models import DeveloperApplication
 from apps.applications.permissions import IsApplicationOwnerOrAdmin
+from apps.developers.permissions import CanManageOrReadOnly
 from config.openapi import error_responses
 
 
@@ -73,7 +73,7 @@ def get_owned_key(request, key_id):
 
 
 class ApplicationAPIKeyListCreateView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [CanManageOrReadOnly]
 
     @extend_schema(
         summary="List an application's API keys",
@@ -115,7 +115,7 @@ class ApplicationAPIKeyListCreateView(APIView):
 
 
 class APIKeyRevokeView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [CanManageOrReadOnly]
 
     @extend_schema(
         summary="Revoke an API key",
@@ -130,7 +130,7 @@ class APIKeyRevokeView(APIView):
 
 
 class APIKeyRegenerateView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [CanManageOrReadOnly]
 
     @extend_schema(
         summary="Replace an API key",

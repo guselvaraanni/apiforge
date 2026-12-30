@@ -1,4 +1,4 @@
-from rest_framework.permissions import BasePermission
+from rest_framework.permissions import SAFE_METHODS, BasePermission
 
 
 def is_active_user(user):
@@ -6,9 +6,31 @@ def is_active_user(user):
     return bool(user and user.is_authenticated and user.is_active)
 
 
-class IsAdminRole(BasePermission):
-    message = "Administrator access is required."
+class IsSuperAdmin(BasePermission):
+    message = "Super admin access is required."
 
     def has_permission(self, request, view):
         user = request.user
-        return is_active_user(user) and getattr(user, "is_admin_role", False)
+        return is_active_user(user) and user.is_super_admin
+
+
+class IsAppAdmin(BasePermission):
+    message = "App admin access is required."
+
+    def has_permission(self, request, view):
+        user = request.user
+        return is_active_user(user) and user.is_app_admin
+
+
+class CanManageOrReadOnly(BasePermission):
+    """Every role can read. Only admins can make changes."""
+
+    message = "Viewers have read-only access."
+
+    def has_permission(self, request, view):
+        user = request.user
+        if not is_active_user(user):
+            return False
+        if request.method in SAFE_METHODS:
+            return True
+        return user.is_super_admin or user.is_app_admin

@@ -8,6 +8,6 @@ class IsApplicationOwnerOrAdmin(BasePermission):
         user = request.user
         if not user or not user.is_authenticated:
             return False
-        if getattr(user, "is_admin_role", False):
+        if getattr(user, "is_super_admin", False):
             return True
         return obj.owner_id == user.id

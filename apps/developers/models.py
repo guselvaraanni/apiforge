@@ -72,8 +72,3 @@ class Developer(AbstractUser):
     @property
     def is_viewer(self):
         return self.role == self.Role.VIEWER
-
-    @property
-    def is_admin_role(self):
-        # Old name still used by v1 code.
-        return self.is_super_admin

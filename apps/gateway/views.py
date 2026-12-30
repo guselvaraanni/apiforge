@@ -9,7 +9,7 @@ from rest_framework.views import APIView
 from apps.analytics.services import record_usage
 from apps.applications.models import DeveloperApplication
 from apps.applications.permissions import IsApplicationOwnerOrAdmin
-from apps.developers.permissions import IsAdminRole
+from apps.developers.permissions import IsSuperAdmin
 from apps.gateway.exceptions import GatewayError
 from apps.gateway.serializers import (
     GatewayResponseSerializer,
@@ -123,7 +123,7 @@ class ApplicationRateLimitView(APIView):
         },
     )
     def put(self, request, application_id):
-        if not IsAdminRole().has_permission(request, self):
+        if not IsSuperAdmin().has_permission(request, self):
             return Response(
                 {
                     "error": {

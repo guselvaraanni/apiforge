@@ -9,7 +9,7 @@ logger = logging.getLogger("apiforge")
 
 def list_applications_for_user(user):
     queryset = DeveloperApplication.objects.select_related("owner")
-    if getattr(user, "is_admin_role", False):
+    if getattr(user, "is_super_admin", False):
         return queryset
     return queryset.filter(owner=user)
 

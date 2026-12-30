@@ -220,6 +220,8 @@ function Send($method, $path, $body, $headers = @{}) {
 
 # 1. Register a developer and log in
 Send Post "/auth/register" @{ email = "dev@example.com"; password = "StrongPass123!"; full_name = "Example Developer" }
+# New accounts are read-only viewers, so promote this one.
+.\.venv\Scripts\python.exe manage.py shell -c "from apps.developers.models import Developer; Developer.objects.filter(email='dev@example.com').update(role='app_admin')"
 $login = Send Post "/auth/login" @{ email = "dev@example.com"; password = "StrongPass123!" }
 $dev = @{ Authorization = "Bearer $($login.access)" }
 

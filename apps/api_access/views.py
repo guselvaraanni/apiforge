@@ -1,7 +1,6 @@
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -20,7 +19,7 @@ from apps.api_access.services import (
 from apps.api_registry.models import RegisteredAPI
 from apps.applications.models import DeveloperApplication
 from apps.applications.permissions import IsApplicationOwnerOrAdmin
-from apps.developers.permissions import IsAdminRole
+from apps.developers.permissions import CanManageOrReadOnly, IsSuperAdmin
 from config.openapi import error_responses
 
 
@@ -54,7 +53,7 @@ def get_owned_application(request, application_id):
 
 
 class AccessRequestCreateView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [CanManageOrReadOnly]
 
     @extend_schema(
         summary="Request access to an API",
@@ -86,7 +85,7 @@ class AccessRequestCreateView(APIView):
 
 
 class ApplicationPermissionListView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [CanManageOrReadOnly]
 
     @extend_schema(
         summary="List an application's API access records",
@@ -109,7 +108,7 @@ class ApplicationPermissionListView(APIView):
 
 
 class AccessRequestQueueView(APIView):
-    permission_classes = [IsAdminRole]
+    permission_classes = [IsSuperAdmin]
 
     @extend_schema(
         summary="List pending access requests (administrator)",
@@ -128,7 +127,7 @@ class AccessRequestQueueView(APIView):
 
 
 class AccessRequestApproveView(APIView):
-    permission_classes = [IsAdminRole]
+    permission_classes = [IsSuperAdmin]
 
     @extend_schema(
         summary="Approve a pending access request (administrator)",
@@ -147,7 +146,7 @@ class AccessRequestApproveView(APIView):
 
 
 class AccessRequestRejectView(APIView):
-    permission_classes = [IsAdminRole]
+    permission_classes = [IsSuperAdmin]
 
     @extend_schema(
         summary="Reject a pending access request (administrator)",
@@ -166,7 +165,7 @@ class AccessRequestRejectView(APIView):
 
 
 class ApplicationPermissionRevokeView(APIView):
-    permission_classes = [IsAdminRole]
+    permission_classes = [IsSuperAdmin]
 
     @extend_schema(
         summary="Revoke approved API access (administrator)",
