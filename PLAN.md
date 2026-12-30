@@ -289,7 +289,7 @@ Work on one sub-phase, check it, commit it, then move on.
 - [x] 5.6 Remove the old gateway and `api_registry`
 
 ### Phase 6: Limits and quotas
-- [ ] 6.1 Plans with per-minute limits
+- [x] 6.1 Plans with per-minute limits
 - [ ] 6.2 Per-service limits
 - [ ] 6.3 Monthly quotas
 - [ ] 6.4 API to manage plans and limits

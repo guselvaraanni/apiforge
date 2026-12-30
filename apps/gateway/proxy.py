@@ -13,6 +13,7 @@ from apps.gateway.authentication import authenticate_api_key
 from apps.gateway.exceptions import GatewayError
 from apps.gateway.forwarding import forward
 from apps.gateway.learning import track_endpoint
+from apps.gateway.limits import check_limits
 from apps.gateway.routing import check_access, clean_path, find_client_app
 from config.exceptions import error_body
 
@@ -30,10 +31,13 @@ def handle_request(request, slug, path, context):
 
     path = clean_path(path)
     check_access(api_key.consumer, path)
+    limit_headers = check_limits(api_key.consumer)
 
     api_key.last_used_at = timezone.now()
     api_key.save(update_fields=["last_used_at"])
     response = forward(request, client_app, path)
+    for name, value in limit_headers.items():
+        response[name] = value
 
     try:
         track_endpoint(client_app, request.method, path, response.status_code)

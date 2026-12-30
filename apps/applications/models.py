@@ -9,7 +9,14 @@ class Consumer(models.Model):
     )
     name = models.CharField(max_length=120)
     email = models.EmailField()
-    # The plan field is added in Phase 6, together with plans.
+    # Empty means the default limit applies.
+    plan = models.ForeignKey(
+        "gateway.Plan",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="consumers",
+    )
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
