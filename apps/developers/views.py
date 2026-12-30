@@ -5,13 +5,20 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenRefreshView
 
+from apps.developers.permissions import IsAdmin
 from apps.developers.serializers import (
+    CreateUserSerializer,
     DeveloperProfileSerializer,
     LoginResponseSerializer,
     LoginSerializer,
     LogoutSerializer,
 )
-from apps.developers.services import issue_token_pair, logout_user
+from apps.developers.services import (
+    create_user,
+    issue_token_pair,
+    logout_user,
+    visible_users,
+)
 from apps.developers.throttling import LoginRateThrottle
 from config.openapi import error_responses
 
@@ -67,3 +74,29 @@ class ProfileView(APIView):
     )
     def get(self, request):
         return Response(DeveloperProfileSerializer(request.user).data)
+
+
+class UserListView(APIView):
+    permission_classes = [IsAdmin]
+
+    @extend_schema(
+        summary="List users (super admins see all, app admins see their own app)",
+        responses={200: DeveloperProfileSerializer(many=True), **error_responses(401, 403)},
+    )
+    def get(self, request):
+        users = visible_users(request.user)
+        return Response(DeveloperProfileSerializer(users, many=True).data)
+
+    @extend_schema(
+        summary="Create a user",
+        description="Super admins create app admins. App admins create viewers.",
+        request=CreateUserSerializer,
+        responses={201: DeveloperProfileSerializer, **error_responses(400, 401, 403)},
+    )
+    def post(self, request):
+        serializer = CreateUserSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = create_user(request.user, **serializer.validated_data)
+        return Response(
+            DeveloperProfileSerializer(user).data, status=status.HTTP_201_CREATED
+        )

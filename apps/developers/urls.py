@@ -5,6 +5,7 @@ from apps.developers.views import (
     LogoutView,
     ProfileView,
     RefreshView,
+    UserListView,
 )
 
 urlpatterns = [
@@ -12,4 +13,5 @@ urlpatterns = [
     path("auth/refresh", RefreshView.as_view(), name="auth-refresh"),
     path("auth/logout", LogoutView.as_view(), name="auth-logout"),
     path("auth/profile", ProfileView.as_view(), name="auth-profile"),
+    path("users", UserListView.as_view(), name="user-list"),
 ]
