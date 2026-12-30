@@ -2,7 +2,7 @@ import logging
 
 from django.utils import timezone
 
-from apps.api_access.services import application_has_approved_access
+from apps.api_access.services import has_access
 from apps.api_registry.handlers import get_handler
 from apps.api_registry.models import RegisteredAPI
 from apps.gateway.authentication import authenticate_api_key
@@ -53,7 +53,8 @@ def dispatch_gateway_request(*, request, api_slug):
         application = api_key.application
         registered_api = resolve_registered_api(api_slug, request.method)
 
-        if not application_has_approved_access(application, registered_api):
+        # Temporary until Phase 5: the old slug is treated as a service prefix.
+        if not has_access(application, registered_api.slug):
             raise GatewayError(
                 "This application does not have access to the requested API.",
                 code="access_denied",

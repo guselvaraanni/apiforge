@@ -157,9 +157,6 @@ SPECTACULAR_SETTINGS = {
             "ApiKeyAuth": {"type": "apiKey", "in": "header", "name": "X-API-Key"},
         }
     },
-    "ENUM_NAME_OVERRIDES": {
-        "AccessStatusEnum": "apps.api_access.models.ApplicationAPIAccess.Status",
-    },
 }
 
 SIMPLE_JWT = {

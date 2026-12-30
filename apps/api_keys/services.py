@@ -3,7 +3,7 @@ import logging
 from django.db import transaction
 from django.utils import timezone
 
-from apps.api_access.models import ApplicationAPIAccess
+from apps.api_access.models import ServiceAccess
 from apps.api_keys.crypto import display_prefix, generate_raw_api_key, hash_api_key
 from apps.api_keys.exceptions import APIKeyError
 from apps.api_keys.models import APIKey
@@ -15,10 +15,8 @@ KEEP_EXPIRATION = object()
 
 
 def application_has_approved_api(application):
-    return ApplicationAPIAccess.objects.filter(
-        application=application,
-        status=ApplicationAPIAccess.Status.APPROVED,
-        registered_api__is_active=True,
+    return ServiceAccess.objects.filter(
+        consumer=application, service__is_active=True
     ).exists()
 
 

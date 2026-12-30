@@ -15,8 +15,10 @@ def test_default_roles(other_developer, admin_user):
 
 
 def test_super_admin_only_endpoint(dev_client, admin_client):
-    assert dev_client.get("/api/v1/access-requests").status_code == 403
-    assert admin_client.get("/api/v1/access-requests").status_code == 200
+    body = {"name": "ShopEasy", "slug": "shopeasy", "target": "shopeasy"}
+    url = "/api/v1/client-apps"
+    assert dev_client.post(url, body, format="json").status_code == 403
+    assert admin_client.post(url, body, format="json").status_code == 201
 
 
 def test_app_admin_permission(developer, other_developer):

@@ -16,18 +16,6 @@ def test_cannot_see_other_apps_consumer(dev_client, application):
     assert dev_client.get(f"/api/v1/applications/{theirs.id}/keys").status_code == 403
 
 
-def test_admin_approves_access(dev_client, admin_client, application, products_api):
-    created = dev_client.post(
-        f"/api/v1/applications/{application.id}/access-requests",
-        {"api_id": products_api.id},
-        format="json",
-    )
-    url = f"/api/v1/access-requests/{created.json()['id']}/approve"
-
-    assert dev_client.post(url).status_code == 403
-    assert admin_client.post(url).json()["status"] == "approved"
-
-
 def test_key_is_shown_once_and_stored_as_hash(dev_client, approved_app):
     url = f"/api/v1/applications/{approved_app.id}/keys"
     raw_key = dev_client.post(url, {"name": "Main"}, format="json").json()["api_key"]

@@ -2,11 +2,10 @@ import pytest
 from django.core.cache import cache
 from rest_framework.test import APIClient
 
-from apps.api_access.models import ApplicationAPIAccess
+from apps.api_access.models import ServiceAccess
 from apps.api_keys.services import generate_api_key
-from apps.api_registry.models import RegisteredAPI
 from apps.applications.models import Consumer
-from apps.client_apps.models import ClientApp
+from apps.client_apps.models import ClientApp, Service
 from apps.developers.models import Developer
 from apps.developers.services import issue_token_pair
 
@@ -74,17 +73,11 @@ def application(developer):
 
 
 @pytest.fixture
-def products_api():
-    return RegisteredAPI.objects.get(slug="products")
-
-
-@pytest.fixture
-def approved_app(application, products_api):
-    ApplicationAPIAccess.objects.create(
-        application=application,
-        registered_api=products_api,
-        status=ApplicationAPIAccess.Status.APPROVED,
+def approved_app(application):
+    service = Service.objects.create(
+        client_app=application.client_app, name="Products", prefix="products"
     )
+    ServiceAccess.objects.create(consumer=application, service=service)
     return application
 
 
