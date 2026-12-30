@@ -75,6 +75,14 @@ def filter_audit_logs(user, filters):
     return logs
 
 
+def read_filters(request, serializer_class):
+    # Empty values from a filter form mean "any".
+    params = {k: v for k, v in request.query_params.items() if v != ""}
+    filters = serializer_class(data=params)
+    filters.is_valid(raise_exception=True)
+    return filters.validated_data
+
+
 def paginate(queryset, page_number, serializer_class):
     paginator = Paginator(queryset, PAGE_SIZE)
     page = paginator.get_page(page_number)

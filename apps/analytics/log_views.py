@@ -10,6 +10,7 @@ from apps.analytics.log_filters import (
     filter_audit_logs,
     filter_logs,
     paginate,
+    read_filters,
 )
 from apps.analytics.log_serializers import (
     AuditLogPageSerializer,
@@ -20,14 +21,6 @@ from apps.analytics.log_serializers import (
 )
 from apps.analytics.services import visible_logs
 from config.openapi import error_responses
-
-
-def read_filters(request, serializer_class):
-    # Empty values from a filter form mean "any".
-    params = {k: v for k, v in request.query_params.items() if v != ""}
-    filters = serializer_class(data=params)
-    filters.is_valid(raise_exception=True)
-    return filters.validated_data
 
 
 class RequestLogListView(APIView):
