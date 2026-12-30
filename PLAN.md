@@ -281,7 +281,7 @@ Work on one sub-phase, check it, commit it, then move on.
 - [x] 4.5 Update key generation, revocation and regeneration
 
 ### Phase 5: Gateway
-- [ ] 5.1 Route `/gateway/<slug>/<path>`
+- [x] 5.1 Route `/gateway/<slug>/<path>`
 - [ ] 5.2 Check the key belongs to that client app
 - [ ] 5.3 Check service access
 - [ ] 5.4 Forward requests to demo apps

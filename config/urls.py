@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
+from apps.gateway.proxy import gateway
 from config.views import health
 
 urlpatterns = [
@@ -17,4 +18,7 @@ urlpatterns = [
     path("api/v1/", include("apps.api_keys.urls")),
     path("api/v1/", include("apps.gateway.urls")),
     path("api/v1/", include("apps.analytics.urls")),
+    path("gateway/<slug:slug>/<path:path>", gateway, name="gateway"),
+    # Catches /gateway/<slug>/ so it gets a JSON error too.
+    path("gateway/<slug:slug>/", gateway),
 ]

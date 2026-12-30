@@ -1,0 +1,32 @@
+"""Entry point for /gateway/<slug>/<path>."""
+
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+
+from apps.client_apps.models import Endpoint
+from apps.gateway.exceptions import GatewayError
+from apps.gateway.routing import clean_path, find_client_app
+from config.exceptions import error_body
+
+
+def handle_request(request, slug, path):
+    if request.method not in Endpoint.Method.values:
+        raise GatewayError("This method is not allowed.", "method_not_allowed", 405)
+
+    find_client_app(slug)
+    clean_path(path)
+
+    # Temporary until forwarding is added in step 5.4.
+    raise GatewayError("Forwarding is not available yet.", "not_implemented", 501)
+
+
+# Callers use API keys, not browser cookies, so CSRF checks don't apply.
+@csrf_exempt
+def gateway(request, slug, path=""):
+    try:
+        return handle_request(request, slug, path)
+    except GatewayError as exc:
+        response = JsonResponse(error_body(exc.code, exc.message), status=exc.status_code)
+        for name, value in exc.headers.items():
+            response[name] = value
+        return response
