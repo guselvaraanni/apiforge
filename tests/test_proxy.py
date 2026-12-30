@@ -8,7 +8,7 @@ from apps.api_keys.crypto import hash_api_key
 from apps.api_keys.models import APIKey
 from apps.api_keys.services import revoke_api_key
 from apps.applications.models import Consumer
-from apps.client_apps.models import ClientApp, Service
+from apps.client_apps.models import ClientApp, Endpoint, Service
 from apps.gateway.routing import clean_path
 from demo_apps.shopeasy import data, urls
 
@@ -119,3 +119,21 @@ def test_forwarding(client, key, monkeypatch):
     response = call(client, "shopeasy/products")
     assert response.status_code == 502
     assert error_code(response) == "target_error"
+
+
+def test_learning_endpoints(client, key, monkeypatch):
+    call(client, "shopeasy/products/999")
+    call(client, "shopeasy/products", "delete")
+    assert not Endpoint.objects.exists()
+
+    call(client, "shopeasy/products/1")
+    call(client, "shopeasy/products/2")
+    endpoint = Endpoint.objects.get()
+    assert (endpoint.method, endpoint.path, endpoint.source) == (
+        "GET", "/products/{id}", "learned"
+    )
+
+    # At the limit, requests still work but nothing new is saved.
+    monkeypatch.setattr("apps.gateway.learning.MAX_LEARNED", 1)
+    assert call(client, "shopeasy/products").status_code == 200
+    assert Endpoint.objects.count() == 1
