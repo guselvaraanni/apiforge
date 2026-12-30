@@ -13,9 +13,9 @@ from apps.gateway.models import Plan, RateLimit, UsageCounter
 pytestmark = pytest.mark.django_db
 
 
-def freeze(monkeypatch, minute=15):
+def freeze(monkeypatch, minute=15, month=11):
     # Fixed time, so requests can't straddle two minutes.
-    now = datetime(2026, 12, 1, 10, minute, 20, tzinfo=dt_timezone.utc)
+    now = datetime(2026, month, 1, 10, minute, 20, tzinfo=dt_timezone.utc)
     monkeypatch.setattr("apps.gateway.limits.timezone", SimpleNamespace(now=lambda: now))
 
 
@@ -73,3 +73,22 @@ def test_service_limit(client, consumer):
     assert UsageCounter.objects.get(key=f"consumer:{consumer.id}").count == 1
     response = client.get("/gateway/shopeasy/orders", HTTP_X_API_KEY=raw_key)
     assert response.status_code == 200
+
+
+def test_monthly_quota(client, consumer, monkeypatch):
+    consumer.plan = Plan.objects.create(
+        client_app=consumer.client_app, name="Free", requests_per_minute=10, monthly_quota=2
+    )
+    consumer.save()
+    _, raw_key = generate_api_key(consumer=consumer, name="Main")
+
+    assert call(client, raw_key)["X-Quota-Remaining"] == "1"
+    freeze(monkeypatch, minute=30)
+    assert call(client, raw_key)["X-Quota-Remaining"] == "0"
+
+    response = call(client, raw_key)
+    assert response.status_code == 429
+    assert response.json()["error"]["code"] == "quota_exceeded"
+
+    freeze(monkeypatch, month=12)
+    assert call(client, raw_key)["X-Quota-Remaining"] == "1"

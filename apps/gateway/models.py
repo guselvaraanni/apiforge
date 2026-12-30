@@ -10,6 +10,10 @@ class Plan(models.Model):
     )
     name = models.CharField(max_length=80)
     requests_per_minute = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    # Empty means no monthly cap.
+    monthly_quota = models.PositiveIntegerField(
+        null=True, blank=True, validators=[MinValueValidator(1)]
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -5,7 +5,7 @@ from apps.gateway.models import Plan, RateLimit, UsageCounter
 
 @admin.register(Plan)
 class PlanAdmin(admin.ModelAdmin):
-    list_display = ("name", "client_app", "requests_per_minute")
+    list_display = ("name", "client_app", "requests_per_minute", "monthly_quota")
     list_filter = ("client_app",)
 
 

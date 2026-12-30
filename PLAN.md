@@ -291,7 +291,7 @@ Work on one sub-phase, check it, commit it, then move on.
 ### Phase 6: Limits and quotas
 - [x] 6.1 Plans with per-minute limits
 - [x] 6.2 Per-service limits
-- [ ] 6.3 Monthly quotas
+- [x] 6.3 Monthly quotas
 - [ ] 6.4 API to manage plans and limits
 
 ### Phase 7: Logs and analytics
