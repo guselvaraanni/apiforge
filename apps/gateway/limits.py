@@ -40,6 +40,10 @@ def retry_after(now, reset_at):
     return str(max(math.ceil((reset_at - now).total_seconds()), 1))
 
 
+def per_minute_limit(consumer):
+    return consumer.plan.requests_per_minute if consumer.plan else DEFAULT_PER_MINUTE
+
+
 def month_start(now):
     return now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
@@ -77,8 +81,9 @@ def check_limits(consumer, path):
     # Checked first, because waiting a minute won't help once the quota is gone.
     quota_headers = check_quota(consumer, now)
 
-    plan_limit = consumer.plan.requests_per_minute if consumer.plan else DEFAULT_PER_MINUTE
-    limits = [(f"consumer:{consumer.id}", plan_limit, "Too many requests.")]
+    limits = [
+        (f"consumer:{consumer.id}", per_minute_limit(consumer), "Too many requests.")
+    ]
 
     service_limit = RateLimit.objects.filter(
         service__client_app_id=consumer.client_app_id,
@@ -109,3 +114,15 @@ def check_limits(consumer, path):
             tightest = (limit, remaining)
 
     return {**limit_headers(*tightest), **quota_headers}
+
+
+def usage_summary(consumer):
+    """Show a consumer's limits and how much of this month's quota is used."""
+    counter = UsageCounter.objects.filter(
+        key=f"consumer:{consumer.id}:month", window_start=month_start(timezone.now())
+    ).first()
+    return {
+        "requests_per_minute": per_minute_limit(consumer),
+        "monthly_quota": consumer.plan.monthly_quota if consumer.plan else None,
+        "used_this_month": counter.count if counter else 0,
+    }

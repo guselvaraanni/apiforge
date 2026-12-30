@@ -292,7 +292,7 @@ Work on one sub-phase, check it, commit it, then move on.
 - [x] 6.1 Plans with per-minute limits
 - [x] 6.2 Per-service limits
 - [x] 6.3 Monthly quotas
-- [ ] 6.4 API to manage plans and limits
+- [x] 6.4 API to manage plans and limits
 
 ### Phase 7: Logs and analytics
 - [ ] 7.1 Extend request logs with request ID, endpoint and end user

@@ -9,6 +9,7 @@ from apps.api_keys.services import generate_api_key
 from apps.applications.models import Consumer
 from apps.client_apps.models import ClientApp, Service
 from apps.gateway.models import Plan, RateLimit, UsageCounter
+from tests.conftest import client_for
 
 pytestmark = pytest.mark.django_db
 
@@ -92,3 +93,57 @@ def test_monthly_quota(client, consumer, monkeypatch):
 
     freeze(monkeypatch, month=12)
     assert call(client, raw_key)["X-Quota-Remaining"] == "1"
+
+
+def test_manage_plans_and_limits(client, admin_client, consumer):
+    api = "/api/v1"
+    plans = f"{api}/client-apps/{consumer.client_app_id}/plans"
+    new = {"name": "Pro", "requests_per_minute": 100, "monthly_quota": 5000}
+
+    response = admin_client.post(plans, new, format="json")
+    assert response.status_code == 201
+    plan_id = response.data["id"]
+    assert admin_client.post(plans, new, format="json").status_code == 400
+    plan_url = f"{api}/plans/{plan_id}"
+    admin_client.patch(plan_url, {"requests_per_minute": 50}, format="json")
+
+    consumer_url = f"{api}/consumers/{consumer.id}"
+    assert admin_client.patch(consumer_url, {"plan": plan_id}, format="json").status_code == 200
+    _, raw_key = generate_api_key(consumer=consumer, name="Main")
+    call(client, raw_key)
+    assert admin_client.get(f"{consumer_url}/usage").data == {
+        "requests_per_minute": 50,
+        "monthly_quota": 5000,
+        "used_this_month": 1,
+    }
+
+    assert admin_client.delete(plan_url).status_code == 204
+    assert admin_client.get(consumer_url).data["plan"] is None
+
+    limit_url = f"{api}/services/{Service.objects.get().id}/rate-limit"
+    assert admin_client.get(limit_url).status_code == 404
+    body = {"requests_per_minute": 5}
+    assert admin_client.put(limit_url, body, format="json").status_code == 200
+    assert admin_client.get(limit_url).data["requests_per_minute"] == 5
+    assert admin_client.delete(limit_url).status_code == 204
+
+
+def test_access_to_plans(dev_client, developer, consumer, other_developer):
+    other = ClientApp.objects.create(name="MediCare", slug="medicare", target="medicare")
+    theirs = Plan.objects.create(client_app=other, name="Theirs", requests_per_minute=9)
+    developer.client_app = consumer.client_app
+    developer.save()
+
+    assert dev_client.get(f"/api/v1/plans/{theirs.id}").status_code == 404
+    response = dev_client.patch(
+        f"/api/v1/consumers/{consumer.id}", {"plan": theirs.id}, format="json"
+    )
+    assert response.status_code == 400
+
+    other_developer.client_app = consumer.client_app
+    other_developer.save()
+    viewer = client_for(other_developer)
+    url = f"/api/v1/client-apps/{consumer.client_app_id}/plans"
+    assert viewer.get(url).status_code == 200
+    body = {"name": "X", "requests_per_minute": 1}
+    assert viewer.post(url, body, format="json").status_code == 403
