@@ -269,7 +269,7 @@ Work on one sub-phase, check it, commit it, then move on.
 - [x] 3.3 Link users to a client app
 - [x] 3.4 API to create app admins and viewers
 - [x] 3.5 Service and Endpoint models
-- [ ] 3.6 API to manage services and endpoints by hand
+- [x] 3.6 API to manage services and endpoints by hand
 - [ ] 3.7 Import endpoints from OpenAPI
 - [ ] 3.8 Sync endpoints after changes
 
