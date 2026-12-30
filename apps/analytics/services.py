@@ -6,13 +6,14 @@ from django.db.models.functions import TruncDate
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
+from apps.analytics.masking import hide_keys, response_preview
 from apps.analytics.models import RequestLog
 from apps.client_apps.services import visible_client_apps
 
 logger = logging.getLogger("apiforge")
 
 
-def record_request(request, request_id, status, duration_ms, context, error_code=""):
+def record_request(request, request_id, response, duration_ms, context, error_code=""):
     """Save one gateway request. context holds whatever the gateway found."""
     api_key = context.get("api_key")
     log = RequestLog.objects.create(
@@ -22,16 +23,17 @@ def record_request(request, request_id, status, duration_ms, context, error_code
         endpoint=context.get("endpoint"),
         api_key=api_key,
         # The caller controls these lengths, so trim them to fit.
-        end_user=request.headers.get("X-End-User", "").strip()[:150],
+        end_user=hide_keys(request.headers.get("X-End-User", "").strip())[:150],
         method=request.method[:10],
-        path=request.path[:255],
-        status=status,
+        path=hide_keys(request.path)[:255],
+        status=response.status_code,
         duration_ms=duration_ms,
         error_code=error_code,
+        response_preview=response_preview(response),
     )
     logger.info(
         "Request %s %s %s status=%s duration_ms=%s",
-        request_id, log.method, log.path, status, duration_ms,
+        request_id, log.method, log.path, log.status, duration_ms,
     )
     return log
 

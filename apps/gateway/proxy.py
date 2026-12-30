@@ -72,9 +72,7 @@ def gateway(request, slug, path=""):
 
     duration_ms = int((time.perf_counter() - started) * 1000)
     try:
-        record_request(
-            request, request_id, response.status_code, duration_ms, context, error_code
-        )
+        record_request(request, request_id, response, duration_ms, context, error_code)
     except Exception:
         logger.exception("Could not record request id=%s", request_id)
     return response

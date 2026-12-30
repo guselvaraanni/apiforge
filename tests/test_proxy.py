@@ -156,6 +156,7 @@ def test_requests_are_logged(client, key, developer, dev_client):
     assert log.consumer == key.consumer
     assert log.endpoint.path == "/products"
     assert log.end_user == "user-42"
+    assert "Wireless Mouse" in log.response_preview
 
     denied = RequestLog.objects.get(status=403)
     assert denied.error_code == "access_denied" and denied.consumer == key.consumer

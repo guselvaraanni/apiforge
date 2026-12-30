@@ -31,6 +31,7 @@ class RequestLog(models.Model):
     status = models.PositiveSmallIntegerField()
     duration_ms = models.PositiveIntegerField()
     error_code = models.CharField(max_length=64, blank=True)
+    response_preview = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:
