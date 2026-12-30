@@ -244,12 +244,11 @@ The last line prints the three sample products.
 ### Run the tests
 
 ```powershell
-pytest                                          # everything
-pytest tests/unit                               # unit tests only
-pytest tests/integration/test_rate_limit.py     # one file
+pytest                          # everything
+pytest tests/test_gateway.py    # one file
 ```
 
-The tests use a temporary PostgreSQL database, so your own data isn't touched. They cover login and roles, ownership, the access workflow, the key lifecycle, gateway checks, rate limits (including eight simultaneous requests), analytics, and regression tests from a security review.
+The tests use a temporary PostgreSQL database, so your own data isn't touched. They cover the main cases for login and roles, ownership, access approval, API keys, gateway checks, rate limits and analytics.
 
 To check that the API documentation still matches the code:
 
@@ -280,7 +279,7 @@ apiforge/
 │   ├── gateway/         Gateway checks and rate limiting
 │   └── analytics/       Usage logs and reports
 ├── docs/                Architecture, gateway, and database diagrams
-├── tests/               Unit and integration tests
+├── tests/               Tests for the main features
 ├── .env.example
 ├── manage.py
 └── requirements.txt
@@ -386,7 +385,6 @@ All paths start with `/api/v1`. Swagger UI at `/api/v1/docs` lists every field.
 | POST | `/auth/login` | Public | Get a JWT pair |
 | POST | `/auth/refresh` | Public | Get a new access token |
 | GET | `/auth/profile` | Logged in | Show your account |
-| GET | `/auth/admin-check` | Admin | Confirm administrator access |
 | GET | `/applications` | Logged in | List your applications |
 | POST | `/applications` | Logged in | Create an application |
 | GET | `/applications/{id}` | Owner | Show an application |

@@ -12,11 +12,3 @@ class IsAdminRole(BasePermission):
     def has_permission(self, request, view):
         user = request.user
         return is_active_user(user) and getattr(user, "is_admin_role", False)
-
-
-class IsDeveloperRole(BasePermission):
-    message = "Developer access is required."
-
-    def has_permission(self, request, view):
-        user = request.user
-        return is_active_user(user) and getattr(user, "role", None) == "developer"

@@ -2,12 +2,27 @@ import pytest
 from django.core.cache import cache
 from rest_framework.test import APIClient
 
+from apps.api_access.models import ApplicationAPIAccess
+from apps.api_keys.services import generate_api_key
+from apps.api_registry.models import RegisteredAPI
+from apps.applications.models import DeveloperApplication
 from apps.developers.models import Developer
+from apps.developers.services import issue_token_pair
+
+PASSWORD = "StrongPass123!"
+
+
+def client_for(user):
+    """Return a client that is logged in as this user."""
+    client = APIClient()
+    token = issue_token_pair(user)["access"]
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+    return client
 
 
 @pytest.fixture(autouse=True)
 def reset_login_throttle():
-    """Login attempts are counted in the cache, which outlives a single test."""
+    # Login attempts are counted in the cache.
     cache.clear()
 
 
@@ -17,37 +32,56 @@ def api_client():
 
 
 @pytest.fixture
-def developer_password():
-    return "StrongPass123!"
+def password():
+    return PASSWORD
 
 
 @pytest.fixture
-def developer(developer_password):
-    return Developer.objects.create_user(
-        email="dev@example.com",
-        password=developer_password,
-        full_name="Example Developer",
+def developer():
+    return Developer.objects.create_user(email="dev@example.com", password=PASSWORD)
+
+
+@pytest.fixture
+def other_developer():
+    return Developer.objects.create_user(email="other@example.com")
+
+
+@pytest.fixture
+def admin_user():
+    return Developer.objects.create_superuser(email="admin@example.com", password=PASSWORD)
+
+
+@pytest.fixture
+def dev_client(developer):
+    return client_for(developer)
+
+
+@pytest.fixture
+def admin_client(admin_user):
+    return client_for(admin_user)
+
+
+@pytest.fixture
+def application(developer):
+    return DeveloperApplication.objects.create(owner=developer, name="Test App")
+
+
+@pytest.fixture
+def products_api():
+    return RegisteredAPI.objects.get(slug="products")
+
+
+@pytest.fixture
+def approved_app(application, products_api):
+    ApplicationAPIAccess.objects.create(
+        application=application,
+        registered_api=products_api,
+        status=ApplicationAPIAccess.Status.APPROVED,
     )
+    return application
 
 
 @pytest.fixture
-def admin_user(developer_password):
-    return Developer.objects.create_superuser(
-        email="admin@example.com",
-        password=developer_password,
-        full_name="Example Admin",
-    )
-
-
-@pytest.fixture
-def auth_header():
-    def _auth_header(api_client, email, password):
-        response = api_client.post(
-            "/api/v1/auth/login",
-            {"email": email, "password": password},
-            format="json",
-        )
-        token = response.json()["access"]
-        return {"HTTP_AUTHORIZATION": f"Bearer {token}"}
-
-    return _auth_header
+def api_key(approved_app):
+    """Return (key record, raw key)."""
+    return generate_api_key(application=approved_app, name="Test key")

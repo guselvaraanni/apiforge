@@ -1,11 +1,10 @@
-from drf_spectacular.utils import extend_schema, inline_serializer
-from rest_framework import serializers, status
+from drf_spectacular.utils import extend_schema
+from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenRefreshView
 
-from apps.developers.permissions import IsAdminRole
 from apps.developers.serializers import (
     DeveloperProfileSerializer,
     LoginResponseSerializer,
@@ -70,25 +69,3 @@ class ProfileView(APIView):
     )
     def get(self, request):
         return Response(DeveloperProfileSerializer(request.user).data)
-
-
-class AdminAccessCheckView(APIView):
-    permission_classes = [IsAdminRole]
-
-    @extend_schema(
-        summary="Confirm administrator access",
-        responses={
-            200: inline_serializer(
-                "AdminCheckResponse",
-                {"status": serializers.CharField(), "message": serializers.CharField()},
-            ),
-            **error_responses(401, 403),
-        },
-    )
-    def get(self, request):
-        return Response(
-            {
-                "status": "ok",
-                "message": "Administrator access granted.",
-            }
-        )

@@ -247,7 +247,7 @@ Work on one sub-phase, check it, commit it, then move on.
 ### Phase 0: Plan and cleanup
 - [x] 0.1 Add this plan and update the README
 - [x] 0.2 Simplify shared error handling and account code
-- [ ] 0.3 Remove unused code and trim the old test suite to the main cases
+- [x] 0.3 Remove unused code and trim the old test suite to the main cases
 
 ### Phase 1: Accounts and roles
 - [ ] 1.1 Add super admin, app admin and viewer roles

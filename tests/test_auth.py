@@ -1,0 +1,49 @@
+import pytest
+
+pytestmark = pytest.mark.django_db
+
+
+def login(client, email, password):
+    return client.post(
+        "/api/v1/auth/login", {"email": email, "password": password}, format="json"
+    )
+
+
+def test_health_check(api_client):
+    assert api_client.get("/api/v1/health").status_code == 200
+
+
+def test_login_and_profile(api_client, developer, password):
+    response = login(api_client, developer.email, password)
+    assert response.status_code == 200
+
+    token = response.json()["access"]
+    profile = api_client.get("/api/v1/auth/profile", HTTP_AUTHORIZATION=f"Bearer {token}")
+    assert profile.json()["email"] == developer.email
+
+
+def test_wrong_password_is_rejected(api_client, developer):
+    response = login(api_client, developer.email, "wrong-password")
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "authentication_failed"
+
+
+def test_disabled_user_cannot_login(api_client, developer, password):
+    developer.is_active = False
+    developer.save()
+    assert login(api_client, developer.email, password).status_code == 401
+
+
+def test_profile_needs_login(api_client):
+    assert api_client.get("/api/v1/auth/profile").status_code == 401
+
+
+def test_refresh_gives_new_token(api_client, developer, password):
+    refresh = login(api_client, developer.email, password).json()["refresh"]
+    response = api_client.post("/api/v1/auth/refresh", {"refresh": refresh}, format="json")
+    assert response.json()["access"]
+
+
+def test_admin_only_endpoint(dev_client, admin_client):
+    assert dev_client.get("/api/v1/access-requests").status_code == 403
+    assert admin_client.get("/api/v1/access-requests").status_code == 200
