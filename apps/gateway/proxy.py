@@ -6,7 +6,7 @@ from django.views.decorators.csrf import csrf_exempt
 from apps.client_apps.models import Endpoint
 from apps.gateway.authentication import authenticate_api_key
 from apps.gateway.exceptions import GatewayError
-from apps.gateway.routing import clean_path, find_client_app
+from apps.gateway.routing import check_access, clean_path, find_client_app
 from config.exceptions import error_body
 
 
@@ -15,8 +15,9 @@ def handle_request(request, slug, path):
         raise GatewayError("This method is not allowed.", "method_not_allowed", 405)
 
     client_app = find_client_app(slug)
-    authenticate_api_key(request, client_app)
-    clean_path(path)
+    api_key = authenticate_api_key(request, client_app)
+    path = clean_path(path)
+    check_access(api_key.consumer, path)
 
     # Temporary until forwarding is added in step 5.4.
     raise GatewayError("Forwarding is not available yet.", "not_implemented", 501)
