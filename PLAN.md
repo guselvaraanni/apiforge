@@ -256,7 +256,7 @@ Work on one sub-phase, check it, commit it, then move on.
 - [x] 1.4 Turn off public sign-up and add a command to create the super admin
 
 ### Phase 2: Demo apps
-- [ ] 2.1 Add a shared helper for demo data and responses
+- [x] 2.1 Add a shared helper for demo data and responses
 - [ ] 2.2 ShopEasy products and customers
 - [ ] 2.3 ShopEasy orders
 - [ ] 2.4 MediCare doctors and appointments
