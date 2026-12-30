@@ -63,11 +63,15 @@ def parse_time_range(query_params):
     return start, end
 
 
-def usage_queryset(user, start, end):
-    logs = RequestLog.objects.filter(created_at__gte=start, created_at__lte=end)
+def visible_logs(user):
+    # Only super admins see logs that belong to no client app.
     if user.is_super_admin:
-        return logs
-    return logs.filter(client_app__in=visible_client_apps(user))
+        return RequestLog.objects.all()
+    return RequestLog.objects.filter(client_app__in=visible_client_apps(user))
+
+
+def usage_queryset(user, start, end):
+    return visible_logs(user).filter(created_at__gte=start, created_at__lte=end)
 
 
 def build_analytics_payload(logs, start, end):
