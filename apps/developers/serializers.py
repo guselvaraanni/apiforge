@@ -1,10 +1,9 @@
-from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
-from rest_framework.exceptions import AuthenticationFailed
 
 from apps.developers.models import Developer
+from apps.developers.services import login_user
 
 
 class DeveloperProfileSerializer(serializers.ModelSerializer):
@@ -46,8 +45,7 @@ class RegisterSerializer(serializers.Serializer):
             raise serializers.ValidationError(
                 {"role": "Role cannot be set during registration."}
             )
-        # The similarity check needs the other fields, so it runs here rather
-        # than in validate_password. This Developer instance is never saved.
+        # Used only to reject passwords that look like the email or name.
         candidate = Developer(email=attrs["email"], full_name=attrs["full_name"])
         try:
             validate_password(attrs["password"], user=candidate)
@@ -61,14 +59,7 @@ class LoginSerializer(serializers.Serializer):
     password = serializers.CharField(write_only=True, trim_whitespace=False)
 
     def validate(self, attrs):
-        email = attrs["email"].lower()
-        password = attrs["password"]
-        user = authenticate(
-            request=self.context.get("request"),
-            username=email,
-            password=password,
+        attrs["user"] = login_user(
+            self.context.get("request"), attrs["email"], attrs["password"]
         )
-        if user is None or not user.is_active:
-            raise AuthenticationFailed("Invalid email or password.")
-        attrs["user"] = user
         return attrs

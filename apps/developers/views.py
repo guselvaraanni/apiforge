@@ -29,11 +29,7 @@ class RegisterView(APIView):
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        developer = register_developer(
-            email=serializer.validated_data["email"],
-            password=serializer.validated_data["password"],
-            full_name=serializer.validated_data["full_name"],
-        )
+        developer = register_developer(**serializer.validated_data)
         return Response(
             DeveloperProfileSerializer(developer).data,
             status=status.HTTP_201_CREATED,

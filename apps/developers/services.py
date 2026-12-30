@@ -1,7 +1,8 @@
 import logging
 
+from django.contrib.auth import authenticate
 from django.db import IntegrityError, transaction
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import AuthenticationFailed, ValidationError
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.developers.models import Developer
@@ -25,6 +26,15 @@ def register_developer(*, email, password, full_name):
         ) from exc
     logger.info("Developer registered id=%s", developer.id)
     return developer
+
+
+def login_user(request, email, password):
+    """Return the user for these credentials, or raise an error."""
+    # authenticate() also returns None for disabled accounts.
+    user = authenticate(request=request, username=email.lower(), password=password)
+    if user is None:
+        raise AuthenticationFailed("Invalid email or password.")
+    return user
 
 
 def issue_token_pair(user):
