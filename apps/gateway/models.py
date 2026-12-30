@@ -23,6 +23,21 @@ class Plan(models.Model):
         return f"{self.client_app} / {self.name}"
 
 
+class RateLimit(models.Model):
+    """An extra limit for one service, applied to each consumer separately."""
+
+    service = models.OneToOneField(
+        "client_apps.Service", on_delete=models.CASCADE, related_name="rate_limit"
+    )
+    requests_per_minute = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+
+    class Meta:
+        db_table = "rate_limits"
+
+    def __str__(self):
+        return f"{self.service}: {self.requests_per_minute}/min"
+
+
 class UsageCounter(models.Model):
     """How many requests were counted in one time window."""
 

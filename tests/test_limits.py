@@ -8,7 +8,7 @@ from apps.api_access.models import ServiceAccess
 from apps.api_keys.services import generate_api_key
 from apps.applications.models import Consumer
 from apps.client_apps.models import ClientApp, Service
-from apps.gateway.models import Plan
+from apps.gateway.models import Plan, RateLimit, UsageCounter
 
 pytestmark = pytest.mark.django_db
 
@@ -55,3 +55,21 @@ def test_plan_limit(client, consumer, monkeypatch):
 def test_default_limit(client, consumer):
     _, raw_key = generate_api_key(consumer=consumer, name="Main")
     assert call(client, raw_key)["X-RateLimit-Limit"] == "60"
+
+
+def test_service_limit(client, consumer):
+    app = consumer.client_app
+    RateLimit.objects.create(service=app.services.get(), requests_per_minute=1)
+    orders = Service.objects.create(client_app=app, name="Orders", prefix="orders")
+    ServiceAccess.objects.create(consumer=consumer, service=orders)
+    _, raw_key = generate_api_key(consumer=consumer, name="Main")
+
+    assert call(client, raw_key)["X-RateLimit-Limit"] == "1"
+    response = call(client, raw_key)
+    assert response.status_code == 429
+    assert "service" in response.json()["error"]["message"]
+
+    # The rejected request didn't count, and other services still work.
+    assert UsageCounter.objects.get(key=f"consumer:{consumer.id}").count == 1
+    response = client.get("/gateway/shopeasy/orders", HTTP_X_API_KEY=raw_key)
+    assert response.status_code == 200

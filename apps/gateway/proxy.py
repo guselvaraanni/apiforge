@@ -31,7 +31,7 @@ def handle_request(request, slug, path, context):
 
     path = clean_path(path)
     check_access(api_key.consumer, path)
-    limit_headers = check_limits(api_key.consumer)
+    limit_headers = check_limits(api_key.consumer, path)
 
     api_key.last_used_at = timezone.now()
     api_key.save(update_fields=["last_used_at"])
