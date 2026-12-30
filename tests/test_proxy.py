@@ -1,4 +1,7 @@
+import copy
+
 import pytest
+from django.http import JsonResponse
 
 from apps.api_access.models import ServiceAccess
 from apps.api_keys.crypto import hash_api_key
@@ -7,6 +10,7 @@ from apps.api_keys.services import revoke_api_key
 from apps.applications.models import Consumer
 from apps.client_apps.models import ClientApp, Service
 from apps.gateway.routing import clean_path
+from demo_apps.shopeasy import data, urls
 
 pytestmark = pytest.mark.django_db
 
@@ -24,8 +28,14 @@ def key():
     )
 
 
-def call(client, path, method="get", raw_key=RAW_KEY):
-    return getattr(client, method)(f"/gateway/{path}", HTTP_X_API_KEY=raw_key)
+def call(client, path, method="get", raw_key=RAW_KEY, body=None):
+    return client.generic(
+        method.upper(),
+        f"/gateway/{path}",
+        body or "",
+        content_type="application/json",
+        HTTP_X_API_KEY=raw_key,
+    )
 
 
 def error_code(response):
@@ -35,9 +45,9 @@ def error_code(response):
 def test_routing(client, key):
     assert clean_path("products//12/") == "/products/12"
 
-    # 501 means every check passed and only forwarding is missing.
-    assert call(client, "shopeasy/products/12").status_code == 501
-    assert call(client, "shopeasy/products", "post").status_code == 501
+    assert call(client, "shopeasy/products/1/").json()["name"] == "Wireless Mouse"
+    assert error_code(call(client, "shopeasy/products/999")) == "not_found"
+    assert error_code(call(client, "shopeasy/products/new")) == "endpoint_not_found"
 
     assert error_code(call(client, "shopeasy/")) == "path_required"
     assert call(client, "shopeasy/products", "options").status_code == 405
@@ -78,9 +88,6 @@ def test_service_access(client, key):
     app = key.consumer.client_app
     Service.objects.create(client_app=app, name="Orders", prefix="orders")
 
-    # A new path inside an allowed service is fine.
-    assert call(client, "shopeasy/products/new-thing").status_code == 501
-
     for path in ("shopeasy/orders", "shopeasy/unknown"):
         response = call(client, path)
         assert response.status_code == 403
@@ -90,3 +97,25 @@ def test_service_access(client, key):
 
     Service.objects.update(is_active=False)
     assert error_code(call(client, "shopeasy/products")) == "access_denied"
+
+
+def test_forwarding(client, key, monkeypatch):
+    saved = copy.deepcopy(data.products)
+    body = '{"name": "Webcam", "price": 2500, "stock": 5}'
+    response = call(client, "shopeasy/products", "post", body=body)
+    data.products[:] = saved
+    assert response.status_code == 201
+    key.refresh_from_db()
+    assert key.last_used_at is not None
+
+    # The target never sees the API key.
+    route = urls.urlpatterns[0]
+    monkeypatch.setattr(
+        route, "callback", lambda request: JsonResponse(list(request.headers), safe=False)
+    )
+    assert "X-Api-Key" not in call(client, "shopeasy/products").json()
+
+    monkeypatch.setattr(route, "callback", lambda request: 1 / 0)
+    response = call(client, "shopeasy/products")
+    assert response.status_code == 502
+    assert error_code(response) == "target_error"

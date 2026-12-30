@@ -284,7 +284,7 @@ Work on one sub-phase, check it, commit it, then move on.
 - [x] 5.1 Route `/gateway/<slug>/<path>`
 - [x] 5.2 Check the key belongs to that client app
 - [x] 5.3 Check service access
-- [ ] 5.4 Forward requests to demo apps
+- [x] 5.4 Forward requests to demo apps
 - [ ] 5.5 Learn unknown endpoints from traffic
 - [ ] 5.6 Remove the old gateway and `api_registry`
 
