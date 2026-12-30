@@ -10,30 +10,10 @@ from apps.developers.serializers import (
     LoginResponseSerializer,
     LoginSerializer,
     LogoutSerializer,
-    RegisterSerializer,
 )
-from apps.developers.services import issue_token_pair, logout_user, register_developer
+from apps.developers.services import issue_token_pair, logout_user
 from apps.developers.throttling import LoginRateThrottle
 from config.openapi import error_responses
-
-
-class RegisterView(APIView):
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    @extend_schema(
-        summary="Register a developer account",
-        request=RegisterSerializer,
-        responses={201: DeveloperProfileSerializer, **error_responses(400)},
-    )
-    def post(self, request):
-        serializer = RegisterSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        developer = register_developer(**serializer.validated_data)
-        return Response(
-            DeveloperProfileSerializer(developer).data,
-            status=status.HTTP_201_CREATED,
-        )
 
 
 class LoginView(APIView):

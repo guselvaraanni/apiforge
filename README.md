@@ -72,7 +72,7 @@ APIForge is an API management platform built with Django REST Framework and Post
 
 - [Overview](#overview): [problem](#the-problem), [features](#features), [technology](#technology), [JWT and API keys](#jwt-and-api-keys)
 - [Getting started](#getting-started): [install](#install), [configuration](#configuration), [try it](#try-it), [tests](#run-the-tests)
-- [How it works](#how-it-works): [architecture](#architecture), [access flow](#from-registration-to-first-call), [API keys](#api-keys), [gateway](#gateway-request-flow), [rate limiting](#rate-limiting), [analytics](#usage-tracking-and-analytics), [database](#database)
+- [How it works](#how-it-works): [architecture](#architecture), [access flow](#from-login-to-first-call), [API keys](#api-keys), [gateway](#gateway-request-flow), [rate limiting](#rate-limiting), [analytics](#usage-tracking-and-analytics), [database](#database)
 - [API reference](#api-reference): [endpoints](#endpoints), [examples](#examples), [errors](#errors)
 - [Security](#security)
 - [Limitations and next steps](#limitations-and-next-steps)
@@ -97,7 +97,7 @@ This is API *management*: it controls access to APIs that live inside the platfo
 
 | Area | What it does |
 |---|---|
-| Accounts | Registration, JWT login, and `super_admin`, `app_admin` and `viewer` roles |
+| Accounts | JWT login, logout, and `super_admin`, `app_admin` and `viewer` roles |
 | Applications | Each developer manages only their own applications |
 | API registry | Administrators manage the list of available APIs |
 | Access control | Applications request access; administrators approve, reject, or revoke it |
@@ -174,11 +174,11 @@ Run the second command twice. Put one value in `DJANGO_SECRET_KEY` and the other
 
 ```powershell
 python manage.py migrate
-python manage.py createsuperuser
+python manage.py create_superadmin admin@example.com
 python manage.py runserver 127.0.0.1:8005
 ```
 
-`migrate` also adds the Products, Customers, and Orders APIs with sample data. `createsuperuser` creates an account with the `super_admin` role.
+`migrate` also adds the Products, Customers, and Orders APIs with sample data. `create_superadmin` asks for a password and creates an account with the `super_admin` role. Add `--name "Your Name"` to set a display name. Public sign-up is turned off.
 
 | Page | Address |
 |---|---|
@@ -218,10 +218,8 @@ function Send($method, $path, $body, $headers = @{}) {
     Invoke-RestMethod "$base$path" -Method $method -Headers $headers -ContentType "application/json" -Body $json
 }
 
-# 1. Register a developer and log in
-Send Post "/auth/register" @{ email = "dev@example.com"; password = "StrongPass123!"; full_name = "Example Developer" }
-# New accounts are read-only viewers, so promote this one.
-.\.venv\Scripts\python.exe manage.py shell -c "from apps.developers.models import Developer; Developer.objects.filter(email='dev@example.com').update(role='app_admin')"
+# 1. Create an app admin from the project folder and log in
+.\.venv\Scripts\python.exe manage.py shell -c "from apps.developers.models import Developer; Developer.objects.create_user(email='dev@example.com', password='StrongPass123!', role='app_admin')"
 $login = Send Post "/auth/login" @{ email = "dev@example.com"; password = "StrongPass123!" }
 $dev = @{ Authorization = "Bearer $($login.access)" }
 
@@ -289,11 +287,11 @@ apiforge/
 
 Within an app, `views.py` handles HTTP, `serializers.py` validates input, and most business rules are in `services.py`.
 
-### From registration to first call
+### From login to first call
 
 | Step | Who | Action | Result |
 |---|---|---|---|
-| 1 | Developer | Registers and logs in | Receives a JWT |
+| 1 | Developer | Logs in | Receives a JWT |
 | 2 | Developer | Creates an application | Application is `active`, with default limits |
 | 3 | Developer | Requests access to an API | Access is `pending` |
 | 4 | Administrator | Approves the request | Access is `approved` |
@@ -383,7 +381,6 @@ All paths start with `/api/v1`. Swagger UI at `/api/v1/docs` lists every field.
 | Method | Path | Access | Purpose |
 |---|---|---|---|
 | GET | `/health` | Public | Check the server and database |
-| POST | `/auth/register` | Public | Create a developer account |
 | POST | `/auth/login` | Public | Get a JWT pair |
 | POST | `/auth/refresh` | Public | Get a new access token |
 | POST | `/auth/logout` | Public | Cancel a refresh token |
@@ -421,29 +418,7 @@ All paths start with `/api/v1`. Swagger UI at `/api/v1/docs` lists every field.
 These responses come from the running application. Tokens are shortened, and long lists are cut with `...`.
 
 <details>
-<summary><b>Register and log in</b></summary>
-
-```http
-POST /api/v1/auth/register
-Content-Type: application/json
-
-{"email": "dev@example.com", "password": "StrongPass123!", "full_name": "Example Developer"}
-```
-
-`201 Created`
-
-```json
-{
-  "id": 2,
-  "email": "dev@example.com",
-  "full_name": "Example Developer",
-  "role": "viewer",
-  "is_active": true,
-  "date_joined": "2026-12-28T12:17:45.211087Z"
-}
-```
-
-New accounts always get the `viewer` role. Sending a `role` returns `400`.
+<summary><b>Log in</b></summary>
 
 ```http
 POST /api/v1/auth/login
@@ -463,7 +438,7 @@ Content-Type: application/json
     "id": 2,
     "email": "dev@example.com",
     "full_name": "Example Developer",
-    "role": "viewer",
+    "role": "app_admin",
     "is_active": true,
     "date_joined": "2026-12-28T12:17:45.211087Z"
   }
@@ -790,7 +765,7 @@ Invalid input also includes `details` for each field:
 | Stolen database | Passwords are hashed by Django. API keys are stored only as HMAC hashes, and the HMAC secret is kept outside the database |
 | Leaked API key | Keys can be revoked, replaced, or given an expiry date, and work only for approved APIs |
 | Access to someone else's data | Every application and key endpoint checks the owner |
-| Users making themselves administrators | Registration rejects a `role` field |
+| Users making themselves administrators | There is no public sign-up |
 | Password guessing | 10 login attempts per minute for each IP address. `X-Forwarded-For` is ignored unless a proxy is configured |
 | Weak passwords | Short, common, numeric, and email-like passwords are rejected |
 | Open proxy | The gateway runs only built-in functions and never calls a URL |
@@ -807,7 +782,7 @@ Invalid input also includes `details` for each field:
 APIForge is a portfolio project that runs locally. Known limits:
 
 - **Logout cancels only the refresh token.** An access token already issued keeps working until it expires, up to 30 minutes.
-- **Login throttling is per process.** Counts are held in memory, so a shared cache is needed when running several servers. Registration and the `/admin/` login aren't throttled.
+- **Login throttling is per process.** Counts are held in memory, so a shared cache is needed when running several servers. The `/admin/` login isn't throttled.
 - **No pagination.** List endpoints return every record.
 - **Usage logs are written during the request.** A background queue would make the gateway faster.
 - **No cleanup.** Old counters and usage logs are never deleted.

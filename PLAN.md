@@ -253,7 +253,7 @@ Work on one sub-phase, check it, commit it, then move on.
 - [x] 1.1 Add super admin, app admin and viewer roles
 - [x] 1.2 Add permission checks for each role
 - [x] 1.3 Add logout with token blacklisting
-- [ ] 1.4 Turn off public sign-up and add a command to create the super admin
+- [x] 1.4 Turn off public sign-up and add a command to create the super admin
 
 ### Phase 2: Demo apps
 - [ ] 2.1 Add a shared helper for demo data and responses

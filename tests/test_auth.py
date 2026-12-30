@@ -1,4 +1,7 @@
 import pytest
+from django.core.management import call_command
+
+from apps.developers.models import Developer
 
 pytestmark = pytest.mark.django_db
 
@@ -11,6 +14,19 @@ def login(client, email, password):
 
 def test_health_check(api_client):
     assert api_client.get("/api/v1/health").status_code == 200
+
+
+def test_public_signup_is_off(api_client):
+    assert api_client.post("/api/v1/auth/register", {}, format="json").status_code == 404
+
+
+def test_create_superadmin_command(monkeypatch, password):
+    monkeypatch.setattr(
+        "apps.developers.management.commands.create_superadmin.getpass",
+        lambda prompt: password,
+    )
+    call_command("create_superadmin", "Boss@Example.com")
+    assert Developer.objects.get(email="boss@example.com").is_super_admin
 
 
 def test_login_and_profile(api_client, developer, password):
