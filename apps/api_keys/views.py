@@ -4,6 +4,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.analytics.audit import audit
 from apps.api_keys.exceptions import APIKeyError
 from apps.api_keys.serializers import (
     APIKeyCreatedSerializer,
@@ -26,6 +27,11 @@ from config.openapi import error_responses
 def key_error_response(exc):
     # These errors mean the key or consumer is in the wrong state.
     return Response(error_body(exc.code, exc.message), status=status.HTTP_409_CONFLICT)
+
+
+def audit_key(request, api_key, action):
+    consumer = api_key.consumer
+    audit(request.user, consumer.client_app, action, f"{api_key.name} ({consumer.name})")
 
 
 def key_with_secret(api_key, raw_key):
@@ -64,6 +70,7 @@ class ConsumerAPIKeyListView(APIView):
             )
         except APIKeyError as exc:
             return key_error_response(exc)
+        audit_key(request, api_key, "key.created")
         return Response(
             key_with_secret(api_key, raw_key), status=status.HTTP_201_CREATED
         )
@@ -83,6 +90,7 @@ class APIKeyRevokeView(APIView):
             api_key = revoke_api_key(api_key)
         except APIKeyError as exc:
             return key_error_response(exc)
+        audit_key(request, api_key, "key.revoked")
         return Response(APIKeySerializer(api_key).data)
 
 
@@ -110,4 +118,5 @@ class APIKeyRegenerateView(APIView):
             api_key, raw_key = regenerate_api_key(api_key, **serializer.validated_data)
         except APIKeyError as exc:
             return key_error_response(exc)
+        audit_key(request, api_key, "key.regenerated")
         return Response(key_with_secret(api_key, raw_key))

@@ -5,6 +5,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.analytics.audit import audit, save_update
 from apps.client_apps.importer import sync_endpoints
 from apps.client_apps.serializers import ClientAppSerializer, SyncResultSerializer
 from apps.client_apps.services import visible_client_apps
@@ -37,6 +38,7 @@ class ClientAppListView(APIView):
             app = serializer.save()
             if app.openapi_url:
                 sync_endpoints(app)
+            audit(request.user, app, "client_app.created", app.name)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
@@ -61,7 +63,7 @@ class ClientAppDetailView(APIView):
         app = get_object_or_404(visible_client_apps(request.user), pk=app_id)
         serializer = ClientAppSerializer(app, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
-        serializer.save()
+        save_update(request.user, serializer, "client_app", app)
         return Response(serializer.data)
 
 
@@ -76,4 +78,6 @@ class ClientAppSyncView(APIView):
     )
     def post(self, request, app_id):
         app = get_object_or_404(visible_client_apps(request.user), pk=app_id)
-        return Response(sync_endpoints(app))
+        result = sync_endpoints(app)
+        audit(request.user, app, "client_app.synced", app.name)
+        return Response(result)

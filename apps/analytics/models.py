@@ -1,5 +1,6 @@
 import uuid
 
+from django.conf import settings
 from django.db import models
 
 
@@ -63,3 +64,27 @@ class ProcessStep(models.Model):
 
     def __str__(self):
         return f"{self.step}: {self.result}"
+
+
+class AuditLog(models.Model):
+    """One change an admin made."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
+        related_name="audit_logs",
+    )
+    client_app = models.ForeignKey(
+        "client_apps.ClientApp", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="audit_logs",
+    )
+    action = models.CharField(max_length=50)
+    # Stored as text, so it still makes sense after the thing is deleted.
+    target = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        db_table = "audit_logs"
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return f"{self.action} {self.target}"

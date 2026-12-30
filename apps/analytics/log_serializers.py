@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from apps.analytics.models import ProcessStep, RequestLog
+from apps.analytics.models import AuditLog, ProcessStep, RequestLog
 
 
 class RequestLogSerializer(serializers.ModelSerializer):
@@ -54,3 +54,30 @@ class RequestLogPageSerializer(serializers.Serializer):
     page = serializers.IntegerField()
     pages = serializers.IntegerField()
     results = RequestLogSerializer(many=True)
+
+
+class AuditLogSerializer(serializers.ModelSerializer):
+    user_email = serializers.CharField(source="user.email", default=None)
+    client_app_name = serializers.CharField(source="client_app.name", default=None)
+
+    class Meta:
+        model = AuditLog
+        fields = (
+            "id",
+            "created_at",
+            "user",
+            "user_email",
+            "client_app",
+            "client_app_name",
+            "action",
+            "target",
+        )
+
+
+class AuditLogPageSerializer(serializers.Serializer):
+    """Describes one page of audit logs in the OpenAPI schema."""
+
+    count = serializers.IntegerField()
+    page = serializers.IntegerField()
+    pages = serializers.IntegerField()
+    results = AuditLogSerializer(many=True)

@@ -3,6 +3,7 @@ from drf_spectacular.utils import extend_schema
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.analytics.audit import audit
 from apps.api_access.serializers import AccessUpdateSerializer
 from apps.api_access.services import allowed_services, set_access
 from apps.applications.services import visible_consumers
@@ -37,5 +38,8 @@ class ConsumerAccessView(APIView):
             data=request.data, context={"consumer": consumer}
         )
         serializer.is_valid(raise_exception=True)
-        set_access(consumer, serializer.validated_data["services"])
+        services = serializer.validated_data["services"]
+        set_access(consumer, services)
+        names = ", ".join(service.prefix for service in services) or "none"
+        audit(request.user, consumer.client_app, "access.updated", f"{consumer.name}: {names}")
         return Response(ServiceSerializer(allowed_services(consumer), many=True).data)

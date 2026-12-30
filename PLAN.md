@@ -299,7 +299,7 @@ Work on one sub-phase, check it, commit it, then move on.
 - [x] 7.2 Store a masked response preview
 - [x] 7.3 Record process steps
 - [x] 7.4 API to list, filter and view request logs
-- [ ] 7.5 Record and list audit logs
+- [x] 7.5 Record and list audit logs
 - [ ] 7.6 Summary numbers for the dashboard
 
 ### Phase 8: Dashboard

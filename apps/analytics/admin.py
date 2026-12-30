@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from apps.analytics.models import ProcessStep, RequestLog
+from apps.analytics.models import AuditLog, ProcessStep, RequestLog
 
 
 class ProcessStepInline(admin.TabularInline):
@@ -17,3 +17,10 @@ class RequestLogAdmin(admin.ModelAdmin):
     )
     list_filter = ("client_app", "status", "method")
     search_fields = ("request_id", "path", "end_user", "error_code")
+
+
+@admin.register(AuditLog)
+class AuditLogAdmin(admin.ModelAdmin):
+    list_display = ("created_at", "user", "client_app", "action", "target")
+    list_filter = ("client_app", "action")
+    search_fields = ("target", "user__email")

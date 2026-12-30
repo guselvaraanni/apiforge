@@ -3,6 +3,7 @@
 from django.core.paginator import Paginator
 from rest_framework import serializers
 
+from apps.analytics.audit import visible_audit_logs
 from apps.analytics.services import visible_logs
 
 PAGE_SIZE = 50
@@ -49,6 +50,28 @@ def filter_logs(user, filters):
         logs = logs.filter(status__lt=400)
     elif filters.get("outcome") == "failed":
         logs = logs.filter(status__gte=400)
+    return logs
+
+
+AUDIT_LOOKUPS = {
+    "client_app": "client_app_id",
+    "user": "user_id",
+    "action": "action__istartswith",
+}
+
+
+class AuditFilterSerializer(serializers.Serializer):
+    client_app = serializers.IntegerField(required=False)
+    user = serializers.IntegerField(required=False)
+    action = serializers.CharField(required=False, help_text='For example "key."')
+    page = serializers.IntegerField(required=False, min_value=1)
+
+
+def filter_audit_logs(user, filters):
+    logs = visible_audit_logs(user)
+    for name, lookup in AUDIT_LOOKUPS.items():
+        if name in filters:
+            logs = logs.filter(**{lookup: filters[name]})
     return logs
 
 

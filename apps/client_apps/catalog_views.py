@@ -6,6 +6,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.analytics.audit import audit, save_update
 from apps.client_apps.serializers import EndpointSerializer, ServiceSerializer
 from apps.client_apps.services import (
     visible_client_apps,
@@ -39,7 +40,8 @@ class ServiceListView(APIView):
         app = get_object_or_404(visible_client_apps(request.user), pk=app_id)
         serializer = ServiceSerializer(data=request.data, context={"client_app": app})
         serializer.is_valid(raise_exception=True)
-        serializer.save(client_app=app)
+        service = serializer.save(client_app=app)
+        audit(request.user, app, "service.created", service.name)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
@@ -63,7 +65,7 @@ class ServiceDetailView(APIView):
         service = get_object_or_404(visible_services(request.user), pk=service_id)
         serializer = ServiceSerializer(service, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
-        serializer.save()
+        save_update(request.user, serializer, "service", service.client_app)
         return Response(serializer.data)
 
     @extend_schema(
@@ -73,6 +75,7 @@ class ServiceDetailView(APIView):
     def delete(self, request, service_id):
         service = get_object_or_404(visible_services(request.user), pk=service_id)
         service.delete()
+        audit(request.user, service.client_app, "service.deleted", service.name)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -96,7 +99,8 @@ class EndpointListView(APIView):
         service = get_object_or_404(visible_services(request.user), pk=service_id)
         serializer = EndpointSerializer(data=request.data, context={"service": service})
         serializer.is_valid(raise_exception=True)
-        serializer.save(service=service)
+        endpoint = serializer.save(service=service)
+        audit(request.user, service.client_app, "endpoint.created", endpoint)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
@@ -126,6 +130,7 @@ class EndpointDetailView(APIView):
         )
         serializer.is_valid(raise_exception=True)
         serializer.save()
+        audit(request.user, endpoint.service.client_app, "endpoint.updated", endpoint)
         return Response(serializer.data)
 
     @extend_schema(
@@ -135,4 +140,5 @@ class EndpointDetailView(APIView):
     def delete(self, request, endpoint_id):
         endpoint = get_object_or_404(visible_endpoints(request.user), pk=endpoint_id)
         endpoint.delete()
+        audit(request.user, endpoint.service.client_app, "endpoint.deleted", endpoint)
         return Response(status=status.HTTP_204_NO_CONTENT)

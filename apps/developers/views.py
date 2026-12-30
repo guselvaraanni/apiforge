@@ -5,6 +5,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenRefreshView
 
+from apps.analytics.audit import audit
 from apps.developers.permissions import IsAdmin
 from apps.developers.serializers import (
     CreateUserSerializer,
@@ -97,6 +98,7 @@ class UserListView(APIView):
         serializer = CreateUserSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = create_user(request.user, **serializer.validated_data)
+        audit(request.user, user.client_app, "user.created", f"{user.email} ({user.role})")
         return Response(
             DeveloperProfileSerializer(user).data, status=status.HTTP_201_CREATED
         )

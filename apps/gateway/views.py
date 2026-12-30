@@ -6,6 +6,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.analytics.audit import audit
 from apps.applications.services import visible_consumers
 from apps.client_apps.services import visible_client_apps, visible_services
 from apps.developers.permissions import CanManageOrReadOnly
@@ -44,7 +45,8 @@ class PlanListView(APIView):
         app = get_object_or_404(visible_client_apps(request.user), pk=app_id)
         serializer = PlanSerializer(data=request.data, context={"client_app_id": app.id})
         serializer.is_valid(raise_exception=True)
-        serializer.save(client_app=app)
+        plan = serializer.save(client_app=app)
+        audit(request.user, app, "plan.created", plan.name)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
@@ -70,6 +72,7 @@ class PlanDetailView(APIView):
         )
         serializer.is_valid(raise_exception=True)
         serializer.save()
+        audit(request.user, plan.client_app, "plan.updated", plan.name)
         return Response(serializer.data)
 
     @extend_schema(
@@ -78,7 +81,9 @@ class PlanDetailView(APIView):
         responses={204: None, **DELETE_ERRORS},
     )
     def delete(self, request, plan_id):
-        get_plan(request, plan_id).delete()
+        plan = get_plan(request, plan_id)
+        plan.delete()
+        audit(request.user, plan.client_app, "plan.deleted", plan.name)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -106,6 +111,10 @@ class ServiceRateLimitView(APIView):
         limit, _ = RateLimit.objects.update_or_create(
             service=service, defaults=serializer.validated_data
         )
+        audit(
+            request.user, service.client_app, "rate_limit.set",
+            f"{service.name}: {limit.requests_per_minute}/min",
+        )
         return Response(RateLimitSerializer(limit).data)
 
     @extend_schema(
@@ -115,6 +124,7 @@ class ServiceRateLimitView(APIView):
     def delete(self, request, service_id):
         service = get_object_or_404(visible_services(request.user), pk=service_id)
         get_object_or_404(RateLimit, service=service).delete()
+        audit(request.user, service.client_app, "rate_limit.removed", service.name)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

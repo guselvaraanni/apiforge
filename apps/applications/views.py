@@ -4,6 +4,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.analytics.audit import audit, save_update
 from apps.applications.serializers import ConsumerSerializer
 from apps.applications.services import visible_consumers
 from apps.client_apps.services import visible_client_apps
@@ -33,7 +34,8 @@ class ConsumerListView(APIView):
             data=request.data, context={"client_app_id": app.id}
         )
         serializer.is_valid(raise_exception=True)
-        serializer.save(client_app=app)
+        consumer = serializer.save(client_app=app)
+        audit(request.user, app, "consumer.created", consumer.name)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
@@ -63,5 +65,5 @@ class ConsumerDetailView(APIView):
             context={"client_app_id": consumer.client_app_id},
         )
         serializer.is_valid(raise_exception=True)
-        serializer.save()
+        save_update(request.user, serializer, "consumer", consumer.client_app)
         return Response(serializer.data)
