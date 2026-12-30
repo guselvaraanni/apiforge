@@ -24,14 +24,14 @@ class APIKeyCreateSerializer(APIKeyRegenerateSerializer):
 
 
 class APIKeySerializer(serializers.ModelSerializer):
-    application_id = serializers.IntegerField(source="application.id", read_only=True)
+    consumer_id = serializers.IntegerField(read_only=True)
     is_active = serializers.SerializerMethodField()
 
     class Meta:
         model = APIKey
         fields = (
             "id",
-            "application_id",
+            "consumer_id",
             "name",
             "key_prefix",
             "expires_at",

@@ -7,6 +7,7 @@ from apps.api_access.models import ServiceAccess
 from apps.api_keys.crypto import display_prefix, generate_raw_api_key, hash_api_key
 from apps.api_keys.exceptions import APIKeyError
 from apps.api_keys.models import APIKey
+from apps.applications.services import visible_consumers
 
 logger = logging.getLogger("apiforge")
 
@@ -14,66 +15,47 @@ logger = logging.getLogger("apiforge")
 KEEP_EXPIRATION = object()
 
 
-def application_has_approved_api(application):
-    return ServiceAccess.objects.filter(
-        consumer=application, service__is_active=True
-    ).exists()
+def visible_keys(user):
+    return APIKey.objects.filter(
+        consumer__in=visible_consumers(user)
+    ).select_related("consumer")
 
 
-def generate_api_key(*, application, name, expires_at=None):
-    if not application.is_active:
+def generate_api_key(*, consumer, name, expires_at=None):
+    if not consumer.is_active:
         raise APIKeyError(
-            "Inactive applications cannot generate API keys.",
-            code="application_inactive",
+            "Inactive consumers cannot generate API keys.",
+            code="consumer_inactive",
         )
-    if not application_has_approved_api(application):
+    if not ServiceAccess.objects.filter(consumer=consumer, service__is_active=True).exists():
         raise APIKeyError(
-            "Generate a key only after the application has approved API access.",
-            code="approved_access_required",
+            "Give this consumer access to a service before generating a key.",
+            code="access_required",
         )
 
     raw_key = generate_raw_api_key()
     api_key = APIKey.objects.create(
-        application=application,
+        consumer=consumer,
         name=name,
         key_prefix=display_prefix(raw_key),
         key_hash=hash_api_key(raw_key),
         expires_at=expires_at,
     )
     logger.info(
-        "API key generated id=%s application_id=%s prefix=%s",
+        "API key generated id=%s consumer_id=%s prefix=%s",
         api_key.id,
-        application.id,
+        consumer.id,
         api_key.key_prefix,
     )
     return api_key, raw_key
-
-
-def list_application_keys(application):
-    return APIKey.objects.filter(application=application)
 
 
 def revoke_api_key(api_key):
     if api_key.revoked_at is None:
         api_key.revoked_at = timezone.now()
         api_key.save(update_fields=["revoked_at"])
-        logger.info("API key revoked id=%s application_id=%s", api_key.id, api_key.application_id)
+        logger.info("API key revoked id=%s consumer_id=%s", api_key.id, api_key.consumer_id)
     return api_key
-
-
-def revoke_application_keys(application):
-    now = timezone.now()
-    updated = APIKey.objects.filter(
-        application=application,
-        revoked_at__isnull=True,
-    ).update(revoked_at=now)
-    if updated:
-        logger.info(
-            "Revoked %s API keys for application_id=%s",
-            updated,
-            application.id,
-        )
-    return updated
 
 
 def regenerate_api_key(api_key, expires_at=KEEP_EXPIRATION):
@@ -82,10 +64,10 @@ def regenerate_api_key(api_key, expires_at=KEEP_EXPIRATION):
             "Revoked API keys cannot be regenerated.",
             code="api_key_revoked",
         )
-    if not api_key.application.is_active:
+    if not api_key.consumer.is_active:
         raise APIKeyError(
-            "Inactive applications cannot regenerate API keys.",
-            code="application_inactive",
+            "Inactive consumers cannot regenerate API keys.",
+            code="consumer_inactive",
         )
 
     raw_key = generate_raw_api_key()
@@ -109,9 +91,9 @@ def regenerate_api_key(api_key, expires_at=KEEP_EXPIRATION):
         locked.save(update_fields=["key_prefix", "key_hash", "expires_at", "last_used_at"])
 
     logger.info(
-        "API key regenerated id=%s application_id=%s prefix=%s",
+        "API key regenerated id=%s consumer_id=%s prefix=%s",
         api_key.id,
-        api_key.application_id,
+        api_key.consumer_id,
         locked.key_prefix,
     )
     locked.refresh_from_db()
@@ -124,7 +106,7 @@ def validate_api_key(raw_key):
 
     key_hash = hash_api_key(raw_key)
     try:
-        api_key = APIKey.objects.select_related("application", "application__client_app").get(
+        api_key = APIKey.objects.select_related("consumer", "consumer__client_app").get(
             key_hash=key_hash
         )
     except APIKey.DoesNotExist as exc:
@@ -134,12 +116,12 @@ def validate_api_key(raw_key):
         raise APIKeyError("API key has been revoked.", code="api_key_revoked")
     if api_key.is_expired:
         raise APIKeyError("API key has expired.", code="api_key_expired")
-    if not api_key.application.is_active:
+    if not api_key.consumer.is_active:
         raise APIKeyError(
-            "The application that owns this API key is inactive.",
-            code="application_inactive",
+            "The consumer that owns this API key is inactive.",
+            code="consumer_inactive",
         )
-    if not api_key.application.client_app.is_active:
+    if not api_key.consumer.client_app.is_active:
         raise APIKeyError(
             "The client app for this API key is disabled.",
             code="client_app_inactive",

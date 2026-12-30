@@ -3,7 +3,7 @@ from django.utils import timezone
 
 
 class APIKey(models.Model):
-    application = models.ForeignKey(
+    consumer = models.ForeignKey(
         "applications.Consumer",
         on_delete=models.CASCADE,
         related_name="api_keys",
@@ -19,9 +19,6 @@ class APIKey(models.Model):
     class Meta:
         db_table = "api_keys"
         ordering = ["-created_at"]
-        indexes = [
-            models.Index(fields=["application", "revoked_at"]),
-        ]
 
     def __str__(self):
         return f"{self.name} ({self.key_prefix})"

@@ -3,14 +3,14 @@ from django.urls import path
 from apps.api_keys.views import (
     APIKeyRegenerateView,
     APIKeyRevokeView,
-    ApplicationAPIKeyListCreateView,
+    ConsumerAPIKeyListView,
 )
 
 urlpatterns = [
     path(
-        "applications/<int:application_id>/keys",
-        ApplicationAPIKeyListCreateView.as_view(),
-        name="application-api-key-list",
+        "consumers/<int:consumer_id>/keys",
+        ConsumerAPIKeyListView.as_view(),
+        name="consumer-api-key-list",
     ),
     path("keys/<int:key_id>", APIKeyRevokeView.as_view(), name="api-key-revoke"),
     path(

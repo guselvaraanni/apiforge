@@ -84,4 +84,4 @@ def approved_app(application):
 @pytest.fixture
 def api_key(approved_app):
     """Return (key record, raw key)."""
-    return generate_api_key(application=approved_app, name="Test key")
+    return generate_api_key(consumer=approved_app, name="Test key")

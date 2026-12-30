@@ -50,7 +50,7 @@ def dispatch_gateway_request(*, request, api_slug):
     registered_api = None
     try:
         api_key = authenticate_api_key(request)
-        application = api_key.application
+        application = api_key.consumer
         registered_api = resolve_registered_api(api_slug, request.method)
 
         # Temporary until Phase 5: the old slug is treated as a service prefix.
