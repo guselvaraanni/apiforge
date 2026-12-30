@@ -6,28 +6,34 @@ from django.db.models.functions import TruncDate
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
-from apps.analytics.models import APIUsageLog
-from apps.applications.services import visible_consumers
+from apps.analytics.models import RequestLog
+from apps.client_apps.services import visible_client_apps
 
 logger = logging.getLogger("apiforge")
 
 
-def record_usage(request, status_code, duration_ms, error_code="", api_key=None):
-    APIUsageLog.objects.create(
-        application=api_key.consumer if api_key else None,
+def record_request(request, request_id, status, duration_ms, context, error_code=""):
+    """Save one gateway request. context holds whatever the gateway found."""
+    api_key = context.get("api_key")
+    log = RequestLog.objects.create(
+        request_id=request_id,
+        client_app=context.get("client_app"),
+        consumer=api_key.consumer if api_key else None,
+        endpoint=context.get("endpoint"),
         api_key=api_key,
         # The caller controls these lengths, so trim them to fit.
-        http_method=request.method[:10],
-        request_path=request.path[:255],
-        status_code=status_code,
+        end_user=request.headers.get("X-End-User", "").strip()[:150],
+        method=request.method[:10],
+        path=request.path[:255],
+        status=status,
         duration_ms=duration_ms,
-        success=status_code < 400,
         error_code=error_code,
     )
     logger.info(
-        "Usage recorded path=%s status=%s duration_ms=%s",
-        request.path, status_code, duration_ms,
+        "Request %s %s %s status=%s duration_ms=%s",
+        request_id, log.method, log.path, status, duration_ms,
     )
+    return log
 
 
 def parse_time(value, name):
@@ -50,23 +56,23 @@ def parse_time_range(query_params):
 
 
 def usage_queryset(user, start, end):
-    logs = APIUsageLog.objects.filter(created_at__gte=start, created_at__lte=end)
+    logs = RequestLog.objects.filter(created_at__gte=start, created_at__lte=end)
     if user.is_super_admin:
         return logs
-    return logs.filter(application__in=visible_consumers(user))
+    return logs.filter(client_app__in=visible_client_apps(user))
 
 
 def build_analytics_payload(logs, start, end):
     totals = logs.aggregate(
         total_requests=Count("id"),
-        successful_requests=Count("id", filter=Q(success=True)),
-        failed_requests=Count("id", filter=Q(success=False)),
+        successful_requests=Count("id", filter=Q(status__lt=400)),
+        failed_requests=Count("id", filter=Q(status__gte=400)),
     )
     per_consumer = (
-        logs.exclude(application__isnull=True)
-        .values("application_id", "application__name")
+        logs.exclude(consumer__isnull=True)
+        .values("consumer_id", "consumer__name")
         .annotate(request_count=Count("id"))
-        .order_by("-request_count", "application__name")
+        .order_by("-request_count", "consumer__name")
     )
     per_day = (
         logs.annotate(day=TruncDate("created_at"))
@@ -80,8 +86,8 @@ def build_analytics_payload(logs, start, end):
         **totals,
         "requests_per_consumer": [
             {
-                "consumer_id": row["application_id"],
-                "name": row["application__name"],
+                "consumer_id": row["consumer_id"],
+                "name": row["consumer__name"],
                 "request_count": row["request_count"],
             }
             for row in per_consumer

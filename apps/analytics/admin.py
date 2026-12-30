@@ -1,19 +1,13 @@
 from django.contrib import admin
 
-from apps.analytics.models import APIUsageLog
+from apps.analytics.models import RequestLog
 
 
-@admin.register(APIUsageLog)
-class APIUsageLogAdmin(admin.ModelAdmin):
+@admin.register(RequestLog)
+class RequestLogAdmin(admin.ModelAdmin):
     list_display = (
-        "created_at",
-        "application",
-        "http_method",
-        "request_path",
-        "status_code",
-        "duration_ms",
-        "success",
-        "error_code",
+        "created_at", "client_app", "consumer", "end_user",
+        "method", "path", "status", "duration_ms",
     )
-    list_filter = ("success", "status_code", "http_method")
-    search_fields = ("request_path", "error_code")
+    list_filter = ("client_app", "status", "method")
+    search_fields = ("request_id", "path", "end_user", "error_code")

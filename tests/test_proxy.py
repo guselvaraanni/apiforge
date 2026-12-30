@@ -3,7 +3,7 @@ import copy
 import pytest
 from django.http import JsonResponse
 
-from apps.analytics.models import APIUsageLog
+from apps.analytics.models import RequestLog
 from apps.api_access.models import ServiceAccess
 from apps.api_keys.crypto import hash_api_key
 from apps.api_keys.models import APIKey
@@ -144,13 +144,24 @@ def test_requests_are_logged(client, key, developer, dev_client):
     developer.client_app = key.consumer.client_app
     developer.save()
 
-    call(client, "shopeasy/products")
+    response = client.get(
+        "/gateway/shopeasy/products", HTTP_X_API_KEY=RAW_KEY, HTTP_X_END_USER="user-42"
+    )
     call(client, "shopeasy/orders")
     call(client, "shopeasy/products", raw_key="")
+    call(client, "nope/products")
 
-    assert APIUsageLog.objects.get(status_code=403).error_code == "access_denied"
+    log = RequestLog.objects.get(request_id=response["X-Request-ID"])
+    assert log.client_app == key.consumer.client_app
+    assert log.consumer == key.consumer
+    assert log.endpoint.path == "/products"
+    assert log.end_user == "user-42"
+
+    denied = RequestLog.objects.get(status=403)
+    assert denied.error_code == "access_denied" and denied.consumer == key.consumer
+
     body = dev_client.get("/api/v1/analytics/overview").json()
-    # The request without a key has no known consumer, so it isn't shown here.
-    assert body["total_requests"] == 2
+    # The request for an unknown app belongs to no client app.
+    assert body["total_requests"] == 3
     assert body["successful_requests"] == 1
     assert body["requests_per_consumer"][0]["name"] == "Partner"

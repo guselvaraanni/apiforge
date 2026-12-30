@@ -12,15 +12,17 @@ MAX_LEARNED = 200
 IGNORED_STATUSES = (404, 405)
 
 
-def track_endpoint(client_app, method, path, status_code):
-    """Return the endpoint for this request, learning it if it is new."""
+def find_endpoint(client_app, method, path):
     # /products/12 and /products/40 both become /products/{id}.
+    return Endpoint.objects.filter(
+        service__client_app=client_app, method=method, path=normalize_path(path)
+    ).first()
+
+
+def learn_endpoint(client_app, method, path, status_code):
+    """Save an unknown endpoint. Return it, or None if it wasn't saved."""
     pattern = normalize_path(path)
     app_endpoints = Endpoint.objects.filter(service__client_app=client_app)
-
-    endpoint = app_endpoints.filter(method=method, path=pattern).first()
-    if endpoint:
-        return endpoint
 
     if status_code in IGNORED_STATUSES or len(pattern) > 255:
         return None

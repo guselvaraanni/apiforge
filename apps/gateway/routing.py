@@ -7,13 +7,15 @@ from apps.gateway.exceptions import GatewayError
 
 
 def find_client_app(slug):
-    """Return the active client app for this slug."""
     client_app = ClientApp.objects.filter(slug=slug).first()
     if client_app is None:
         raise GatewayError("Unknown client app.", "client_app_not_found", 404)
+    return client_app
+
+
+def check_app_active(client_app):
     if not client_app.is_active:
         raise GatewayError("This client app is disabled.", "client_app_inactive", 403)
-    return client_app
 
 
 def clean_path(path):
