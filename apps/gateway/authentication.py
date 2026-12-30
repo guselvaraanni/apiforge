@@ -14,10 +14,11 @@ def extract_api_key(request):
     return raw_key
 
 
-def authenticate_api_key(request):
+def authenticate_api_key(request, client_app=None):
+    """Return the caller's key. With client_app, the key must belong to it."""
     raw_key = extract_api_key(request)
     try:
-        return validate_api_key(raw_key)
+        return validate_api_key(raw_key, client_app)
     except APIKeyError as exc:
         status_code = 403 if exc.code in {"consumer_inactive", "client_app_inactive"} else 401
         raise GatewayError(exc.message, code=exc.code, status_code=status_code) from exc

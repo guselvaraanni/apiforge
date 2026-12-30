@@ -94,7 +94,7 @@ def regenerate_api_key(api_key, expires_at=KEEP_EXPIRATION):
     return key, raw_key
 
 
-def validate_api_key(raw_key):
+def validate_api_key(raw_key, client_app=None):
     """Return the key record for a raw key, or raise an error."""
     if not raw_key or not raw_key.startswith("sk_live_"):
         raise APIKeyError("Invalid API key.", code="invalid_api_key")
@@ -105,6 +105,9 @@ def validate_api_key(raw_key):
         .first()
     )
     if api_key is None:
+        raise APIKeyError("Invalid API key.", code="invalid_api_key")
+    # Checked first, so another app's key reveals nothing about its state.
+    if client_app is not None and api_key.consumer.client_app_id != client_app.id:
         raise APIKeyError("Invalid API key.", code="invalid_api_key")
     if api_key.is_revoked:
         raise APIKeyError("API key has been revoked.", code="api_key_revoked")

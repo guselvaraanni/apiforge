@@ -282,7 +282,7 @@ Work on one sub-phase, check it, commit it, then move on.
 
 ### Phase 5: Gateway
 - [x] 5.1 Route `/gateway/<slug>/<path>`
-- [ ] 5.2 Check the key belongs to that client app
+- [x] 5.2 Check the key belongs to that client app
 - [ ] 5.3 Check service access
 - [ ] 5.4 Forward requests to demo apps
 - [ ] 5.5 Learn unknown endpoints from traffic
