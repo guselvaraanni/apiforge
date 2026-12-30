@@ -1,5 +1,69 @@
 # APIForge
 
+APIForge is a shared API gateway and dashboard for companies that offer APIs to their customers. It handles API keys, access control, rate limits and request logs in one place.
+
+> **Version 2 is in progress.** The sections down to [Roadmap](#roadmap) describe what we are building. The [current version](#current-version-v1) below them is what runs today.
+
+## The problem we are solving
+
+When a company shares its APIs with customers or partners, it has to answer the same questions for every service:
+
+- Who is calling this API?
+- Are they allowed to use it?
+- Are they calling it too often?
+- What happened when a request failed?
+
+Building this separately in each service takes time and leads to mistakes. APIForge puts one gateway in front of all of them. A company connects once, gives each customer an API key, and watches all traffic from one dashboard. New endpoints are discovered automatically.
+
+## How it will work
+
+```mermaid
+flowchart LR
+    C[Customer] -->|API key| G[APIForge gateway]
+    G --> S[ShopEasy]
+    G --> M[MediCare]
+    G --> L[LearnHub]
+    G --> DB[(Logs)]
+    A[Admin] --> D[Dashboard]
+    D --> DB
+```
+
+1. A super admin registers a client app, such as ShopEasy.
+2. APIForge reads the app's API description and lists its services and endpoints.
+3. The app admin adds a customer, chooses which services they can use, and creates an API key.
+4. The customer calls `/gateway/shopeasy/products` with that key.
+5. The gateway checks the key, access and limits, forwards the request, and logs the result.
+
+## Planned features
+
+- Separate API keys for each customer of a client app
+- Automatic endpoint discovery from OpenAPI files and live traffic
+- Limits per customer and per service, plus monthly quotas
+- Request logs, step-by-step gateway logs and audit logs
+- One dashboard with super admin, app admin and viewer roles
+- Three demo apps: ShopEasy, MediCare and LearnHub
+
+## Roadmap
+
+| Phase | Goal |
+|---|---|
+| 0 | Plan and cleanup |
+| 1 | Accounts and roles |
+| 2 | Demo apps |
+| 3 | Client apps and endpoints |
+| 4 | Consumers and keys |
+| 5 | Gateway |
+| 6 | Limits and quotas |
+| 7 | Logs and analytics |
+| 8 | Dashboard |
+| 9 | Demo data, tests and docs |
+
+See [PLAN.md](PLAN.md) for the architecture, diagrams and every sub-phase.
+
+---
+
+# Current version (v1)
+
 APIForge is an API management platform built with Django REST Framework and PostgreSQL. Developers register applications, request access to APIs, and generate API keys. A gateway then checks every API call: is the key valid, is access approved, and is the application within its request limit?
 
 ![APIForge architecture](docs/architecture.svg)
