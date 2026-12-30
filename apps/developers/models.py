@@ -18,13 +18,13 @@ class DeveloperManager(BaseUserManager):
     def create_user(self, email, password=None, **extra_fields):
         extra_fields.setdefault("is_staff", False)
         extra_fields.setdefault("is_superuser", False)
-        extra_fields.setdefault("role", Developer.Role.DEVELOPER)
+        extra_fields.setdefault("role", Developer.Role.VIEWER)
         return self._create_user(email, password, **extra_fields)
 
     def create_superuser(self, email, password=None, **extra_fields):
         extra_fields.setdefault("is_staff", True)
         extra_fields.setdefault("is_superuser", True)
-        extra_fields.setdefault("role", Developer.Role.ADMIN)
+        extra_fields.setdefault("role", Developer.Role.SUPER_ADMIN)
         if extra_fields.get("is_staff") is not True:
             raise ValueError("Superuser must have is_staff=True.")
         if extra_fields.get("is_superuser") is not True:
@@ -34,8 +34,9 @@ class DeveloperManager(BaseUserManager):
 
 class Developer(AbstractUser):
     class Role(models.TextChoices):
-        DEVELOPER = "developer", "Developer"
-        ADMIN = "admin", "Admin"
+        SUPER_ADMIN = "super_admin", "Super admin"
+        APP_ADMIN = "app_admin", "App admin"
+        VIEWER = "viewer", "Viewer"
 
     username = None
     email = models.EmailField(unique=True)
@@ -43,7 +44,7 @@ class Developer(AbstractUser):
     role = models.CharField(
         max_length=20,
         choices=Role.choices,
-        default=Role.DEVELOPER,
+        default=Role.VIEWER,
         db_index=True,
     )
     updated_at = models.DateTimeField(auto_now=True)
@@ -61,5 +62,18 @@ class Developer(AbstractUser):
         return self.email
 
     @property
+    def is_super_admin(self):
+        return self.role == self.Role.SUPER_ADMIN
+
+    @property
+    def is_app_admin(self):
+        return self.role == self.Role.APP_ADMIN
+
+    @property
+    def is_viewer(self):
+        return self.role == self.Role.VIEWER
+
+    @property
     def is_admin_role(self):
-        return self.role == self.Role.ADMIN
+        # Old name still used by v1 code.
+        return self.is_super_admin

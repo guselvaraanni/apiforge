@@ -250,7 +250,7 @@ Work on one sub-phase, check it, commit it, then move on.
 - [x] 0.3 Remove unused code and trim the old test suite to the main cases
 
 ### Phase 1: Accounts and roles
-- [ ] 1.1 Add super admin, app admin and viewer roles
+- [x] 1.1 Add super admin, app admin and viewer roles
 - [ ] 1.2 Add permission checks for each role
 - [ ] 1.3 Add logout with token blacklisting
 - [ ] 1.4 Turn off public sign-up and add a command to create the super admin

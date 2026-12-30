@@ -97,7 +97,7 @@ This is API *management*: it controls access to APIs that live inside the platfo
 
 | Area | What it does |
 |---|---|
-| Accounts | Registration, JWT login, and `developer` and `admin` roles |
+| Accounts | Registration, JWT login, and `super_admin`, `app_admin` and `viewer` roles |
 | Applications | Each developer manages only their own applications |
 | API registry | Administrators manage the list of available APIs |
 | Access control | Applications request access; administrators approve, reject, or revoke it |
@@ -178,7 +178,7 @@ python manage.py createsuperuser
 python manage.py runserver 127.0.0.1:8005
 ```
 
-`migrate` also adds the Products, Customers, and Orders APIs with sample data. `createsuperuser` creates an account with the `admin` role.
+`migrate` also adds the Products, Customers, and Orders APIs with sample data. `createsuperuser` creates an account with the `super_admin` role.
 
 | Page | Address |
 |---|---|
@@ -434,13 +434,13 @@ Content-Type: application/json
   "id": 2,
   "email": "dev@example.com",
   "full_name": "Example Developer",
-  "role": "developer",
+  "role": "viewer",
   "is_active": true,
   "date_joined": "2026-12-28T12:17:45.211087Z"
 }
 ```
 
-New accounts are always developers. Sending a `role` returns `400`.
+New accounts always get the `viewer` role. Sending a `role` returns `400`.
 
 ```http
 POST /api/v1/auth/login
@@ -460,7 +460,7 @@ Content-Type: application/json
     "id": 2,
     "email": "dev@example.com",
     "full_name": "Example Developer",
-    "role": "developer",
+    "role": "viewer",
     "is_active": true,
     "date_joined": "2026-12-28T12:17:45.211087Z"
   }

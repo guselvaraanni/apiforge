@@ -17,7 +17,7 @@ def register_developer(*, email, password, full_name):
                 email=email,
                 password=password,
                 full_name=full_name,
-                role=Developer.Role.DEVELOPER,
+                role=Developer.Role.VIEWER,
             )
     except IntegrityError as exc:
         # Two simultaneous requests can both pass the serializer's email check.

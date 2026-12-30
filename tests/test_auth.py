@@ -44,6 +44,11 @@ def test_refresh_gives_new_token(api_client, developer, password):
     assert response.json()["access"]
 
 
+def test_default_roles(developer, admin_user):
+    assert developer.is_viewer
+    assert admin_user.is_super_admin
+
+
 def test_admin_only_endpoint(dev_client, admin_client):
     assert dev_client.get("/api/v1/access-requests").status_code == 403
     assert admin_client.get("/api/v1/access-requests").status_code == 200
