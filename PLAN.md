@@ -297,7 +297,7 @@ Work on one sub-phase, check it, commit it, then move on.
 ### Phase 7: Logs and analytics
 - [x] 7.1 Extend request logs with request ID, endpoint and end user
 - [x] 7.2 Store a masked response preview
-- [ ] 7.3 Record process steps
+- [x] 7.3 Record process steps
 - [ ] 7.4 API to list, filter and view request logs
 - [ ] 7.5 Record and list audit logs
 - [ ] 7.6 Summary numbers for the dashboard

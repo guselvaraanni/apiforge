@@ -7,7 +7,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from apps.analytics.masking import hide_keys, response_preview
-from apps.analytics.models import RequestLog
+from apps.analytics.models import ProcessStep, RequestLog
 from apps.client_apps.services import visible_client_apps
 
 logger = logging.getLogger("apiforge")
@@ -30,6 +30,12 @@ def record_request(request, request_id, response, duration_ms, context, error_co
         duration_ms=duration_ms,
         error_code=error_code,
         response_preview=response_preview(response),
+    )
+    ProcessStep.objects.bulk_create(
+        ProcessStep(
+            request_log=log, step=step, result=result, detail=hide_keys(detail)[:255]
+        )
+        for step, result, detail in context.get("steps", [])
     )
     logger.info(
         "Request %s %s %s status=%s duration_ms=%s",

@@ -41,3 +41,25 @@ class RequestLog(models.Model):
 
     def __str__(self):
         return f"{self.method} {self.path} {self.status}"
+
+
+class ProcessStep(models.Model):
+    """One thing the gateway did while handling a request."""
+
+    class Result(models.TextChoices):
+        PASSED = "passed", "Passed"
+        FAILED = "failed", "Failed"
+
+    request_log = models.ForeignKey(
+        RequestLog, on_delete=models.CASCADE, related_name="steps"
+    )
+    step = models.CharField(max_length=50)
+    result = models.CharField(max_length=10, choices=Result.choices)
+    detail = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        db_table = "process_steps"
+        ordering = ["id"]
+
+    def __str__(self):
+        return f"{self.step}: {self.result}"

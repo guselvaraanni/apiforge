@@ -161,6 +161,19 @@ def test_requests_are_logged(client, key, developer, dev_client):
     denied = RequestLog.objects.get(status=403)
     assert denied.error_code == "access_denied" and denied.consumer == key.consumer
 
+    steps = list(log.steps.values_list("step", "result"))
+    assert steps == [
+        ("client_app", "passed"),
+        ("api_key", "passed"),
+        ("access", "passed"),
+        ("limits", "passed"),
+        ("forward", "passed"),
+        ("learn", "passed"),
+    ]
+    assert log.steps.get(step="limits").detail == "1/60 this minute"
+    assert denied.steps.last().step == "access"
+    assert denied.steps.last().result == "failed"
+
     body = dev_client.get("/api/v1/analytics/overview").json()
     # The request for an unknown app belongs to no client app.
     assert body["total_requests"] == 3
