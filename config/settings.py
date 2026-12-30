@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "rest_framework_simplejwt.token_blacklist",
     "drf_spectacular",
     "apps.developers",
+    "apps.client_apps",
     "apps.applications",
     "apps.api_registry",
     "apps.api_access",
