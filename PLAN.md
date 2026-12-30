@@ -259,7 +259,7 @@ Work on one sub-phase, check it, commit it, then move on.
 - [x] 2.1 Add a shared helper for demo data and responses
 - [x] 2.2 ShopEasy products and customers
 - [x] 2.3 ShopEasy orders
-- [ ] 2.4 MediCare doctors and appointments
+- [x] 2.4 MediCare doctors and appointments
 - [ ] 2.5 LearnHub courses, students and enrollments
 - [ ] 2.6 OpenAPI file for each demo app
 
