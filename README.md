@@ -386,6 +386,7 @@ All paths start with `/api/v1`. Swagger UI at `/api/v1/docs` lists every field.
 | POST | `/auth/register` | Public | Create a developer account |
 | POST | `/auth/login` | Public | Get a JWT pair |
 | POST | `/auth/refresh` | Public | Get a new access token |
+| POST | `/auth/logout` | Public | Cancel a refresh token |
 | GET | `/auth/profile` | Logged in | Show your account |
 | GET | `/applications` | Logged in | List your applications |
 | POST | `/applications` | Logged in | Create an application |
@@ -476,7 +477,7 @@ GET /api/v1/auth/profile
 Authorization: Bearer eyJhbGciOi...
 ```
 
-When it expires, send `{"refresh": "eyJhbGciOi..."}` to `/api/v1/auth/refresh` to receive a new `access` token.
+When it expires, send `{"refresh": "eyJhbGciOi..."}` to `/api/v1/auth/refresh` to receive a new `access` token. Send the same body to `/api/v1/auth/logout` to log out.
 
 </details>
 
@@ -805,7 +806,7 @@ Invalid input also includes `details` for each field:
 
 APIForge is a portfolio project that runs locally. Known limits:
 
-- **No logout.** A refresh token works until it expires, up to one day. Token blacklisting would fix this.
+- **Logout cancels only the refresh token.** An access token already issued keeps working until it expires, up to 30 minutes.
 - **Login throttling is per process.** Counts are held in memory, so a shared cache is needed when running several servers. Registration and the `/admin/` login aren't throttled.
 - **No pagination.** List endpoints return every record.
 - **Usage logs are written during the request.** A background queue would make the gateway faster.

@@ -3,6 +3,7 @@ import logging
 from django.contrib.auth import authenticate
 from django.db import IntegrityError, transaction
 from rest_framework.exceptions import AuthenticationFailed, ValidationError
+from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.developers.models import Developer
@@ -45,3 +46,11 @@ def issue_token_pair(user):
         "refresh": str(refresh),
         "token_type": "Bearer",
     }
+
+
+def logout_user(refresh_token):
+    """Blacklist the refresh token so it can't be used again."""
+    try:
+        RefreshToken(refresh_token).blacklist()
+    except TokenError as exc:
+        raise ValidationError({"refresh": ["Token is invalid or expired."]}) from exc

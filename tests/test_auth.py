@@ -44,3 +44,11 @@ def test_refresh_gives_new_token(api_client, developer, password):
     assert response.json()["access"]
 
 
+def test_logout_cancels_refresh_token(api_client, developer, password):
+    body = {"refresh": login(api_client, developer.email, password).json()["refresh"]}
+
+    assert api_client.post("/api/v1/auth/logout", body, format="json").status_code == 200
+    assert api_client.post("/api/v1/auth/refresh", body, format="json").status_code == 401
+    assert api_client.post("/api/v1/auth/logout", body, format="json").status_code == 400
+
+

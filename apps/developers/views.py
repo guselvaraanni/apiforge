@@ -9,9 +9,10 @@ from apps.developers.serializers import (
     DeveloperProfileSerializer,
     LoginResponseSerializer,
     LoginSerializer,
+    LogoutSerializer,
     RegisterSerializer,
 )
-from apps.developers.services import issue_token_pair, register_developer
+from apps.developers.services import issue_token_pair, logout_user, register_developer
 from apps.developers.throttling import LoginRateThrottle
 from config.openapi import error_responses
 
@@ -58,6 +59,23 @@ class LoginView(APIView):
 class RefreshView(TokenRefreshView):
     permission_classes = [AllowAny]
     authentication_classes = []
+
+
+class LogoutView(APIView):
+    # The refresh token is enough, so logout works after the access token expires.
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(
+        summary="Log out by cancelling a refresh token",
+        request=LogoutSerializer,
+        responses={200: None, **error_responses(400)},
+    )
+    def post(self, request):
+        serializer = LogoutSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        logout_user(serializer.validated_data["refresh"])
+        return Response({"message": "Logged out."})
 
 
 class ProfileView(APIView):
