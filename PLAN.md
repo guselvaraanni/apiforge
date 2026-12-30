@@ -275,7 +275,7 @@ Work on one sub-phase, check it, commit it, then move on.
 
 ### Phase 4: Consumers and keys
 - [x] 4.1 Turn applications into consumers of a client app
-- [ ] 4.2 API to manage consumers
+- [x] 4.2 API to manage consumers
 - [ ] 4.3 Replace the approval workflow with service access
 - [ ] 4.4 Link API keys to consumers
 - [ ] 4.5 Update key generation, revocation and regeneration
