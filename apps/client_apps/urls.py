@@ -6,7 +6,11 @@ from apps.client_apps.catalog_views import (
     ServiceDetailView,
     ServiceListView,
 )
-from apps.client_apps.views import ClientAppDetailView, ClientAppListView
+from apps.client_apps.views import (
+    ClientAppDetailView,
+    ClientAppImportView,
+    ClientAppListView,
+)
 
 urlpatterns = [
     path("client-apps", ClientAppListView.as_view(), name="client-app-list"),
@@ -14,6 +18,11 @@ urlpatterns = [
         "client-apps/<int:app_id>",
         ClientAppDetailView.as_view(),
         name="client-app-detail",
+    ),
+    path(
+        "client-apps/<int:app_id>/import",
+        ClientAppImportView.as_view(),
+        name="client-app-import",
     ),
     path(
         "client-apps/<int:app_id>/services",

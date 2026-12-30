@@ -1,12 +1,14 @@
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.client_apps.serializers import ClientAppSerializer
+from apps.client_apps.importer import import_endpoints
+from apps.client_apps.serializers import ClientAppSerializer, ImportResultSerializer
 from apps.client_apps.services import visible_client_apps
-from apps.developers.permissions import IsSuperAdminOrReadOnly
+from apps.developers.permissions import CanManageOrReadOnly, IsSuperAdminOrReadOnly
 from config.openapi import error_responses
 
 
@@ -23,13 +25,18 @@ class ClientAppListView(APIView):
 
     @extend_schema(
         summary="Create a client app",
+        description="If openapi_url is set, its services and endpoints are imported.",
         request=ClientAppSerializer,
         responses={201: ClientAppSerializer, **error_responses(400, 401, 403)},
     )
     def post(self, request):
         serializer = ClientAppSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        serializer.save()
+        # If the import fails, the app isn't saved either.
+        with transaction.atomic():
+            app = serializer.save()
+            if app.openapi_url:
+                import_endpoints(app)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
@@ -56,3 +63,16 @@ class ClientAppDetailView(APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data)
+
+
+class ClientAppImportView(APIView):
+    permission_classes = [CanManageOrReadOnly]
+
+    @extend_schema(
+        summary="Import new services and endpoints from the OpenAPI file",
+        request=None,
+        responses={200: ImportResultSerializer, **error_responses(400, 401, 403, 404)},
+    )
+    def post(self, request, app_id):
+        app = get_object_or_404(visible_client_apps(request.user), pk=app_id)
+        return Response(import_endpoints(app))

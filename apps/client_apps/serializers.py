@@ -31,6 +31,13 @@ class ClientAppSerializer(serializers.ModelSerializer):
         return value
 
 
+class ImportResultSerializer(serializers.Serializer):
+    """Describes the import response in the OpenAPI schema."""
+
+    services_added = serializers.IntegerField()
+    endpoints_added = serializers.IntegerField()
+
+
 class ServiceSerializer(serializers.ModelSerializer):
     class Meta:
         model = Service
