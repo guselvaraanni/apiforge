@@ -303,7 +303,7 @@ Work on one sub-phase, check it, commit it, then move on.
 - [x] 7.6 Summary numbers for the dashboard
 
 ### Phase 8: Dashboard
-- [ ] 8.1 Base layout, styles and API helper
+- [x] 8.1 Base layout, styles and API helper
 - [ ] 8.2 Login page and role-based menu
 - [ ] 8.3 Client apps page
 - [ ] 8.4 Users page
