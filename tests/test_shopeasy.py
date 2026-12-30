@@ -10,10 +10,10 @@ from demo_apps.shopeasy import data
 
 @pytest.fixture(autouse=True)
 def reset_data():
-    saved = copy.deepcopy((data.products, data.customers))
+    saved = copy.deepcopy((data.products, data.customers, data.orders))
     yield
     # Change the lists in place, because the views hold the same lists.
-    data.products[:], data.customers[:] = saved
+    data.products[:], data.customers[:], data.orders[:] = saved
 
 
 def call(method, path, body=None):
@@ -47,3 +47,20 @@ def test_customers():
     assert len(call("GET", "/customers")[1]) == 4
     assert call("GET", "/customers/4")[1]["name"] == "Ravi Iyer"
     assert call("DELETE", "/customers/4")[0] == 405
+
+
+def test_orders():
+    new = {"customer_id": 1, "product_id": 1, "quantity": 3}
+
+    status, order = call("POST", "/orders", new)
+    assert status == 201 and order["total"] == 2397
+    assert call("GET", "/products/1")[1]["stock"] == 37
+    assert len(call("GET", "/orders")[1]) == 4
+
+    assert call("POST", "/orders/4/cancel")[1]["status"] == "cancelled"
+    assert call("GET", "/orders/4")[1]["status"] == "cancelled"
+    assert call("GET", "/products/1")[1]["stock"] == 40
+
+    assert call("POST", "/orders/4/cancel")[0] == 409
+    assert call("POST", "/orders", {**new, "quantity": 500})[0] == 409
+    assert call("POST", "/orders", {**new, "customer_id": 99})[0] == 400
