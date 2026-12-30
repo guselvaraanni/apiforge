@@ -18,15 +18,21 @@ KEEP_EXPIRATION = object()
 def visible_keys(user):
     return APIKey.objects.filter(
         consumer__in=visible_consumers(user)
-    ).select_related("consumer")
+    ).select_related("consumer__client_app")
+
+
+def check_consumer(consumer):
+    """Raise an error if the consumer or its client app is disabled."""
+    if not consumer.client_app.is_active:
+        raise APIKeyError("This client app is disabled.", code="client_app_inactive")
+    if not consumer.is_active:
+        raise APIKeyError("This consumer is disabled.", code="consumer_inactive")
 
 
 def generate_api_key(*, consumer, name, expires_at=None):
-    if not consumer.is_active:
-        raise APIKeyError(
-            "Inactive consumers cannot generate API keys.",
-            code="consumer_inactive",
-        )
+    """Create a key. Returns (key record, raw key)."""
+    check_consumer(consumer)
+    # A key with no access couldn't call anything.
     if not ServiceAccess.objects.filter(consumer=consumer, service__is_active=True).exists():
         raise APIKeyError(
             "Give this consumer access to a service before generating a key.",
@@ -41,89 +47,68 @@ def generate_api_key(*, consumer, name, expires_at=None):
         key_hash=hash_api_key(raw_key),
         expires_at=expires_at,
     )
-    logger.info(
-        "API key generated id=%s consumer_id=%s prefix=%s",
-        api_key.id,
-        consumer.id,
-        api_key.key_prefix,
-    )
+    logger.info("API key generated id=%s consumer_id=%s", api_key.id, consumer.id)
     return api_key, raw_key
 
 
 def revoke_api_key(api_key):
-    if api_key.revoked_at is None:
-        api_key.revoked_at = timezone.now()
-        api_key.save(update_fields=["revoked_at"])
-        logger.info("API key revoked id=%s consumer_id=%s", api_key.id, api_key.consumer_id)
+    """Turn a key off for good."""
+    now = timezone.now()
+    # Only updates if still unrevoked, so two requests can't both succeed.
+    updated = APIKey.objects.filter(pk=api_key.pk, revoked_at__isnull=True).update(
+        revoked_at=now
+    )
+    if not updated:
+        raise APIKeyError("This API key is already revoked.", code="api_key_revoked")
+
+    api_key.revoked_at = now
+    logger.info("API key revoked id=%s consumer_id=%s", api_key.id, api_key.consumer_id)
     return api_key
 
 
+@transaction.atomic
 def regenerate_api_key(api_key, expires_at=KEEP_EXPIRATION):
-    if api_key.revoked_at is not None:
+    """Give a key a new secret. The old one stops working at once."""
+    check_consumer(api_key.consumer)
+
+    # Lock the row so a revoke can't slip in halfway.
+    key = APIKey.objects.select_for_update().get(pk=api_key.pk)
+    if key.is_revoked:
+        raise APIKeyError("Revoked API keys can't be regenerated.", code="api_key_revoked")
+
+    if expires_at is not KEEP_EXPIRATION:
+        key.expires_at = expires_at
+    if key.is_expired:
         raise APIKeyError(
-            "Revoked API keys cannot be regenerated.",
-            code="api_key_revoked",
-        )
-    if not api_key.consumer.is_active:
-        raise APIKeyError(
-            "Inactive consumers cannot regenerate API keys.",
-            code="consumer_inactive",
+            "This API key has expired. Provide a new expires_at to regenerate it.",
+            code="expiration_required",
         )
 
     raw_key = generate_raw_api_key()
-    with transaction.atomic():
-        locked = APIKey.objects.select_for_update().get(pk=api_key.pk)
-        if locked.revoked_at is not None:
-            raise APIKeyError(
-                "Revoked API keys cannot be regenerated.",
-                code="api_key_revoked",
-            )
-        if expires_at is not KEEP_EXPIRATION:
-            locked.expires_at = expires_at
-        if locked.is_expired:
-            raise APIKeyError(
-                "This API key has expired. Provide a new expires_at to regenerate it.",
-                code="expiration_required",
-            )
-        locked.key_prefix = display_prefix(raw_key)
-        locked.key_hash = hash_api_key(raw_key)
-        locked.last_used_at = None
-        locked.save(update_fields=["key_prefix", "key_hash", "expires_at", "last_used_at"])
+    key.key_prefix = display_prefix(raw_key)
+    key.key_hash = hash_api_key(raw_key)
+    key.last_used_at = None
+    key.save(update_fields=["key_prefix", "key_hash", "expires_at", "last_used_at"])
 
-    logger.info(
-        "API key regenerated id=%s consumer_id=%s prefix=%s",
-        api_key.id,
-        api_key.consumer_id,
-        locked.key_prefix,
-    )
-    locked.refresh_from_db()
-    return locked, raw_key
+    logger.info("API key regenerated id=%s consumer_id=%s", key.id, key.consumer_id)
+    return key, raw_key
 
 
 def validate_api_key(raw_key):
+    """Return the key record for a raw key, or raise an error."""
     if not raw_key or not raw_key.startswith("sk_live_"):
         raise APIKeyError("Invalid API key.", code="invalid_api_key")
 
-    key_hash = hash_api_key(raw_key)
-    try:
-        api_key = APIKey.objects.select_related("consumer", "consumer__client_app").get(
-            key_hash=key_hash
-        )
-    except APIKey.DoesNotExist as exc:
-        raise APIKeyError("Invalid API key.", code="invalid_api_key") from exc
-
-    if api_key.revoked_at is not None:
+    api_key = (
+        APIKey.objects.select_related("consumer__client_app")
+        .filter(key_hash=hash_api_key(raw_key))
+        .first()
+    )
+    if api_key is None:
+        raise APIKeyError("Invalid API key.", code="invalid_api_key")
+    if api_key.is_revoked:
         raise APIKeyError("API key has been revoked.", code="api_key_revoked")
     if api_key.is_expired:
         raise APIKeyError("API key has expired.", code="api_key_expired")
-    if not api_key.consumer.is_active:
-        raise APIKeyError(
-            "The consumer that owns this API key is inactive.",
-            code="consumer_inactive",
-        )
-    if not api_key.consumer.client_app.is_active:
-        raise APIKeyError(
-            "The client app for this API key is disabled.",
-            code="client_app_inactive",
-        )
+    check_consumer(api_key.consumer)
     return api_key

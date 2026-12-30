@@ -12,7 +12,11 @@ urlpatterns = [
         ConsumerAPIKeyListView.as_view(),
         name="consumer-api-key-list",
     ),
-    path("keys/<int:key_id>", APIKeyRevokeView.as_view(), name="api-key-revoke"),
+    path(
+        "keys/<int:key_id>/revoke",
+        APIKeyRevokeView.as_view(),
+        name="api-key-revoke",
+    ),
     path(
         "keys/<int:key_id>/regenerate",
         APIKeyRegenerateView.as_view(),

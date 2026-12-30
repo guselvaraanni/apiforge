@@ -16,16 +16,10 @@ class APIKeyRegenerateSerializer(serializers.Serializer):
 class APIKeyCreateSerializer(APIKeyRegenerateSerializer):
     name = serializers.CharField(max_length=120)
 
-    def validate_name(self, value):
-        name = value.strip()
-        if not name:
-            raise serializers.ValidationError("Key name is required.")
-        return name
-
 
 class APIKeySerializer(serializers.ModelSerializer):
     consumer_id = serializers.IntegerField(read_only=True)
-    is_active = serializers.SerializerMethodField()
+    status = serializers.ChoiceField(choices=["active", "expired", "revoked"])
 
     class Meta:
         model = APIKey
@@ -34,16 +28,13 @@ class APIKeySerializer(serializers.ModelSerializer):
             "consumer_id",
             "name",
             "key_prefix",
+            "status",
             "expires_at",
             "revoked_at",
             "last_used_at",
             "created_at",
-            "is_active",
         )
         read_only_fields = fields
-
-    def get_is_active(self, obj) -> bool:
-        return obj.is_usable
 
 
 class APIKeyCreatedSerializer(APIKeySerializer):

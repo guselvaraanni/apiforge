@@ -32,5 +32,9 @@ class APIKey(models.Model):
         return bool(self.expires_at and self.expires_at <= timezone.now())
 
     @property
-    def is_usable(self):
-        return not self.is_revoked and not self.is_expired
+    def status(self):
+        if self.is_revoked:
+            return "revoked"
+        if self.is_expired:
+            return "expired"
+        return "active"
