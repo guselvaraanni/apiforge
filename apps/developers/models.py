@@ -47,6 +47,14 @@ class Developer(AbstractUser):
         default=Role.VIEWER,
         db_index=True,
     )
+    # Empty for super admins, who can see every app.
+    client_app = models.ForeignKey(
+        "client_apps.ClientApp",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="users",
+    )
     updated_at = models.DateTimeField(auto_now=True)
 
     USERNAME_FIELD = "email"

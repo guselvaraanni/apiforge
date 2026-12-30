@@ -439,6 +439,7 @@ Content-Type: application/json
     "email": "dev@example.com",
     "full_name": "Example Developer",
     "role": "app_admin",
+    "client_app": null,
     "is_active": true,
     "date_joined": "2026-12-28T12:17:45.211087Z"
   }

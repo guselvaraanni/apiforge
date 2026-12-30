@@ -266,7 +266,7 @@ Work on one sub-phase, check it, commit it, then move on.
 ### Phase 3: Client apps and endpoints
 - [x] 3.1 ClientApp model and migration
 - [x] 3.2 API to create, list, edit and disable client apps
-- [ ] 3.3 Link users to a client app
+- [x] 3.3 Link users to a client app
 - [ ] 3.4 API to create app admins and viewers
 - [ ] 3.5 Service and Endpoint models
 - [ ] 3.6 API to manage services and endpoints by hand

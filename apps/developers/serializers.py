@@ -12,6 +12,7 @@ class DeveloperProfileSerializer(serializers.ModelSerializer):
             "email",
             "full_name",
             "role",
+            "client_app",
             "is_active",
             "date_joined",
         )

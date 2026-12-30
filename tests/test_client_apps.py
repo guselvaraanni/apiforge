@@ -1,5 +1,7 @@
 import pytest
 
+from apps.client_apps.models import ClientApp
+
 pytestmark = pytest.mark.django_db
 
 URL = "/api/v1/client-apps"
@@ -33,6 +35,24 @@ def test_invalid_client_app(admin_client):
     assert admin_client.post(URL, bad_target, format="json").status_code == 400
 
 
-def test_only_super_admin(dev_client):
-    assert dev_client.get(URL).status_code == 403
+def test_only_super_admin_can_change(dev_client):
+    app = ClientApp.objects.create(**NEW_APP)
     assert dev_client.post(URL, NEW_APP, format="json").status_code == 403
+    response = dev_client.patch(f"{URL}/{app.id}", {"name": "X"}, format="json")
+    assert response.status_code == 403
+
+
+def test_users_see_only_their_own_app(developer, dev_client):
+    own = ClientApp.objects.create(**NEW_APP)
+    other = ClientApp.objects.create(name="MediCare", slug="medicare", target="medicare")
+
+    # No app linked yet.
+    assert dev_client.get(URL).data == []
+
+    developer.client_app = own
+    developer.save()
+
+    assert [app["id"] for app in dev_client.get(URL).data] == [own.id]
+    assert dev_client.get(f"{URL}/{own.id}").status_code == 200
+    assert dev_client.get(f"{URL}/{other.id}").status_code == 404
+    assert dev_client.get("/api/v1/auth/profile").data["client_app"] == own.id

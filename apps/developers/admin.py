@@ -7,12 +7,14 @@ from apps.developers.models import Developer
 @admin.register(Developer)
 class DeveloperAdmin(UserAdmin):
     ordering = ("email",)
-    list_display = ("email", "full_name", "role", "is_active", "is_staff", "date_joined")
-    list_filter = ("role", "is_active", "is_staff")
+    list_display = (
+        "email", "full_name", "role", "client_app", "is_active", "is_staff", "date_joined",
+    )
+    list_filter = ("role", "client_app", "is_active", "is_staff")
     search_fields = ("email", "full_name")
     fieldsets = (
         (None, {"fields": ("email", "password")}),
-        ("Profile", {"fields": ("full_name", "role")}),
+        ("Profile", {"fields": ("full_name", "role", "client_app")}),
         (
             "Permissions",
             {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")},
@@ -24,7 +26,9 @@ class DeveloperAdmin(UserAdmin):
             None,
             {
                 "classes": ("wide",),
-                "fields": ("email", "full_name", "role", "password1", "password2"),
+                "fields": (
+                    "email", "full_name", "role", "client_app", "password1", "password2",
+                ),
             },
         ),
     )

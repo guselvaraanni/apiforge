@@ -22,6 +22,18 @@ class IsAppAdmin(BasePermission):
         return is_active_user(user) and user.is_app_admin
 
 
+class IsSuperAdminOrReadOnly(BasePermission):
+    """Every role can read. Only super admins can make changes."""
+
+    message = "Super admin access is required."
+
+    def has_permission(self, request, view):
+        user = request.user
+        if not is_active_user(user):
+            return False
+        return request.method in SAFE_METHODS or user.is_super_admin
+
+
 class CanManageOrReadOnly(BasePermission):
     """Every role can read. Only admins can make changes."""
 

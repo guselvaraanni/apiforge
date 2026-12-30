@@ -4,21 +4,21 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.client_apps.models import ClientApp
 from apps.client_apps.serializers import ClientAppSerializer
-from apps.developers.permissions import IsSuperAdmin
+from apps.client_apps.services import visible_client_apps
+from apps.developers.permissions import IsSuperAdminOrReadOnly
 from config.openapi import error_responses
 
 
 class ClientAppListView(APIView):
-    permission_classes = [IsSuperAdmin]
+    permission_classes = [IsSuperAdminOrReadOnly]
 
     @extend_schema(
-        summary="List client apps",
-        responses={200: ClientAppSerializer(many=True), **error_responses(401, 403)},
+        summary="List client apps (super admins see all, others see their own)",
+        responses={200: ClientAppSerializer(many=True), **error_responses(401)},
     )
     def get(self, request):
-        apps = ClientApp.objects.all()
+        apps = visible_client_apps(request.user)
         return Response(ClientAppSerializer(apps, many=True).data)
 
     @extend_schema(
@@ -34,14 +34,14 @@ class ClientAppListView(APIView):
 
 
 class ClientAppDetailView(APIView):
-    permission_classes = [IsSuperAdmin]
+    permission_classes = [IsSuperAdminOrReadOnly]
 
     @extend_schema(
         summary="Show a client app",
-        responses={200: ClientAppSerializer, **error_responses(401, 403, 404)},
+        responses={200: ClientAppSerializer, **error_responses(401, 404)},
     )
     def get(self, request, app_id):
-        app = get_object_or_404(ClientApp, pk=app_id)
+        app = get_object_or_404(visible_client_apps(request.user), pk=app_id)
         return Response(ClientAppSerializer(app).data)
 
     @extend_schema(
@@ -51,7 +51,7 @@ class ClientAppDetailView(APIView):
         responses={200: ClientAppSerializer, **error_responses(400, 401, 403, 404)},
     )
     def patch(self, request, app_id):
-        app = get_object_or_404(ClientApp, pk=app_id)
+        app = get_object_or_404(visible_client_apps(request.user), pk=app_id)
         serializer = ClientAppSerializer(app, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
