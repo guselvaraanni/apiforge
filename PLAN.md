@@ -271,7 +271,7 @@ Work on one sub-phase, check it, commit it, then move on.
 - [x] 3.5 Service and Endpoint models
 - [x] 3.6 API to manage services and endpoints by hand
 - [x] 3.7 Import endpoints from OpenAPI
-- [ ] 3.8 Sync endpoints after changes
+- [x] 3.8 Sync endpoints after changes
 
 ### Phase 4: Consumers and keys
 - [ ] 4.1 Turn applications into consumers of a client app

@@ -1,4 +1,4 @@
-"""Import services and endpoints from a client app's OpenAPI file."""
+"""Import and sync services and endpoints from a client app's OpenAPI file."""
 
 import logging
 import re
@@ -41,14 +41,18 @@ def read_endpoints(client_app):
                     "summary": operation.get("summary", "")[:255],
                 }
             )
+    # An empty file is probably a mistake and would mark everything removed.
+    if not endpoints:
+        raise ValidationError({"openapi_url": ["The OpenAPI file has no endpoints."]})
     return endpoints
 
 
 @transaction.atomic
-def import_endpoints(client_app):
-    """Add any services and endpoints that don't exist yet."""
+def sync_endpoints(client_app):
+    """Add new endpoints and mark imported ones that are gone."""
     services_added = 0
     endpoints_added = 0
+    found_ids = []
 
     for item in read_endpoints(client_app):
         service, created = Service.objects.get_or_create(
@@ -58,17 +62,28 @@ def import_endpoints(client_app):
         )
         services_added += created
 
-        # Existing endpoints are left as they are.
-        _, created = Endpoint.objects.get_or_create(
+        # Existing endpoints keep their summary and source.
+        endpoint, created = Endpoint.objects.get_or_create(
             service=service,
             method=item["method"],
             path=item["path"],
             defaults={"summary": item["summary"], "source": Endpoint.Source.IMPORTED},
         )
         endpoints_added += created
+        found_ids.append(endpoint.id)
 
-    logger.info(
-        "Imported client_app=%s services=%s endpoints=%s",
-        client_app.id, services_added, endpoints_added,
+    # Manual and learned endpoints don't come from the file, so skip them.
+    imported = Endpoint.objects.filter(
+        service__client_app=client_app, source=Endpoint.Source.IMPORTED
     )
-    return {"services_added": services_added, "endpoints_added": endpoints_added}
+    removed = imported.filter(is_removed=False).exclude(id__in=found_ids)
+    restored = imported.filter(is_removed=True, id__in=found_ids)
+
+    result = {
+        "services_added": services_added,
+        "endpoints_added": endpoints_added,
+        "endpoints_removed": removed.update(is_removed=True),
+        "endpoints_restored": restored.update(is_removed=False),
+    }
+    logger.info("Synced client_app=%s %s", client_app.id, result)
+    return result

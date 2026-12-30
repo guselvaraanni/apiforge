@@ -8,8 +8,8 @@ from apps.client_apps.catalog_views import (
 )
 from apps.client_apps.views import (
     ClientAppDetailView,
-    ClientAppImportView,
     ClientAppListView,
+    ClientAppSyncView,
 )
 
 urlpatterns = [
@@ -20,9 +20,9 @@ urlpatterns = [
         name="client-app-detail",
     ),
     path(
-        "client-apps/<int:app_id>/import",
-        ClientAppImportView.as_view(),
-        name="client-app-import",
+        "client-apps/<int:app_id>/sync",
+        ClientAppSyncView.as_view(),
+        name="client-app-sync",
     ),
     path(
         "client-apps/<int:app_id>/services",
