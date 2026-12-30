@@ -1,0 +1,64 @@
+{
+  "openapi": "3.0.3",
+  "info": {"title": "MediCare API", "version": "1.0.0"},
+  "paths": {
+    "/doctors": {
+      "get": {
+        "tags": ["doctors"],
+        "summary": "List doctors",
+        "responses": {"200": {"description": "Success"}}
+      }
+    },
+    "/doctors/{id}": {
+      "get": {
+        "tags": ["doctors"],
+        "summary": "Get a doctor",
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}],
+        "responses": {"200": {"description": "Success"}, "404": {"description": "Not found"}}
+      }
+    },
+    "/doctors/{id}/availability": {
+      "get": {
+        "tags": ["doctors"],
+        "summary": "List a doctor's free slots",
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}],
+        "responses": {"200": {"description": "Success"}, "404": {"description": "Not found"}}
+      }
+    },
+    "/appointments": {
+      "get": {
+        "tags": ["appointments"],
+        "summary": "List appointments",
+        "responses": {"200": {"description": "Success"}}
+      },
+      "post": {
+        "tags": ["appointments"],
+        "summary": "Book an appointment",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {
+            "schema": {"type": "object", "properties": {"doctor_id": {"type": "integer"}, "patient_name": {"type": "string"}, "slot": {"type": "string", "description": "A free slot from /doctors/{id}/availability"}}, "required": ["doctor_id", "patient_name", "slot"]},
+            "example": {"doctor_id": 1, "patient_name": "Asha Pillai", "slot": "2027-01-15 10:00"}
+          }}
+        },
+        "responses": {"201": {"description": "Created"}, "400": {"description": "Invalid request"}, "409": {"description": "Conflict"}}
+      }
+    },
+    "/appointments/{id}": {
+      "get": {
+        "tags": ["appointments"],
+        "summary": "Get an appointment",
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}],
+        "responses": {"200": {"description": "Success"}, "404": {"description": "Not found"}}
+      }
+    },
+    "/appointments/{id}/cancel": {
+      "post": {
+        "tags": ["appointments"],
+        "summary": "Cancel an appointment",
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}],
+        "responses": {"200": {"description": "Success"}, "404": {"description": "Not found"}, "409": {"description": "Conflict"}}
+      }
+    }
+  }
+}

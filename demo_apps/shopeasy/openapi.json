@@ -1,0 +1,108 @@
+{
+  "openapi": "3.0.3",
+  "info": {"title": "ShopEasy API", "version": "1.0.0"},
+  "paths": {
+    "/products": {
+      "get": {
+        "tags": ["products"],
+        "summary": "List products",
+        "responses": {"200": {"description": "Success"}}
+      },
+      "post": {
+        "tags": ["products"],
+        "summary": "Create a product",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {
+            "schema": {"type": "object", "properties": {"name": {"type": "string"}, "price": {"type": "number"}, "stock": {"type": "integer"}}, "required": ["name", "price", "stock"]},
+            "example": {"name": "Webcam", "price": 2500, "stock": 5}
+          }}
+        },
+        "responses": {"201": {"description": "Created"}, "400": {"description": "Invalid request"}}
+      }
+    },
+    "/products/{id}": {
+      "get": {
+        "tags": ["products"],
+        "summary": "Get a product",
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}],
+        "responses": {"200": {"description": "Success"}, "404": {"description": "Not found"}}
+      },
+      "patch": {
+        "tags": ["products"],
+        "summary": "Update a product",
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {
+            "schema": {"type": "object", "properties": {"name": {"type": "string"}, "price": {"type": "number"}, "stock": {"type": "integer"}}},
+            "example": {"name": "Webcam", "price": 2200, "stock": 8}
+          }}
+        },
+        "responses": {"200": {"description": "Success"}, "400": {"description": "Invalid request"}, "404": {"description": "Not found"}}
+      }
+    },
+    "/customers": {
+      "get": {
+        "tags": ["customers"],
+        "summary": "List customers",
+        "responses": {"200": {"description": "Success"}}
+      },
+      "post": {
+        "tags": ["customers"],
+        "summary": "Create a customer",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {
+            "schema": {"type": "object", "properties": {"name": {"type": "string"}, "email": {"type": "string"}}, "required": ["name", "email"]},
+            "example": {"name": "Ravi Iyer", "email": "ravi@example.com"}
+          }}
+        },
+        "responses": {"201": {"description": "Created"}, "400": {"description": "Invalid request"}, "409": {"description": "Conflict"}}
+      }
+    },
+    "/customers/{id}": {
+      "get": {
+        "tags": ["customers"],
+        "summary": "Get a customer",
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}],
+        "responses": {"200": {"description": "Success"}, "404": {"description": "Not found"}}
+      }
+    },
+    "/orders": {
+      "get": {
+        "tags": ["orders"],
+        "summary": "List orders",
+        "responses": {"200": {"description": "Success"}}
+      },
+      "post": {
+        "tags": ["orders"],
+        "summary": "Create an order",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {
+            "schema": {"type": "object", "properties": {"customer_id": {"type": "integer"}, "product_id": {"type": "integer"}, "quantity": {"type": "integer"}}, "required": ["customer_id", "product_id", "quantity"]},
+            "example": {"customer_id": 1, "product_id": 1, "quantity": 2}
+          }}
+        },
+        "responses": {"201": {"description": "Created"}, "400": {"description": "Invalid request"}, "409": {"description": "Conflict"}}
+      }
+    },
+    "/orders/{id}": {
+      "get": {
+        "tags": ["orders"],
+        "summary": "Get an order",
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}],
+        "responses": {"200": {"description": "Success"}, "404": {"description": "Not found"}}
+      }
+    },
+    "/orders/{id}/cancel": {
+      "post": {
+        "tags": ["orders"],
+        "summary": "Cancel an order",
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}],
+        "responses": {"200": {"description": "Success"}, "404": {"description": "Not found"}, "409": {"description": "Conflict"}}
+      }
+    }
+  }
+}

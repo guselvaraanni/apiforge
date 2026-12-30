@@ -1,0 +1,102 @@
+{
+  "openapi": "3.0.3",
+  "info": {"title": "LearnHub API", "version": "1.0.0"},
+  "paths": {
+    "/courses": {
+      "get": {
+        "tags": ["courses"],
+        "summary": "List courses",
+        "responses": {"200": {"description": "Success"}}
+      },
+      "post": {
+        "tags": ["courses"],
+        "summary": "Create a course",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {
+            "schema": {"type": "object", "properties": {"title": {"type": "string"}, "instructor": {"type": "string"}}, "required": ["title", "instructor"]},
+            "example": {"title": "Git Basics", "instructor": "Sam Roy"}
+          }}
+        },
+        "responses": {"201": {"description": "Created"}, "400": {"description": "Invalid request"}}
+      }
+    },
+    "/courses/{id}": {
+      "get": {
+        "tags": ["courses"],
+        "summary": "Get a course",
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}],
+        "responses": {"200": {"description": "Success"}, "404": {"description": "Not found"}}
+      }
+    },
+    "/students": {
+      "get": {
+        "tags": ["students"],
+        "summary": "List students",
+        "responses": {"200": {"description": "Success"}}
+      },
+      "post": {
+        "tags": ["students"],
+        "summary": "Create a student",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {
+            "schema": {"type": "object", "properties": {"name": {"type": "string"}, "email": {"type": "string"}}, "required": ["name", "email"]},
+            "example": {"name": "Tara Bose", "email": "tara@example.com"}
+          }}
+        },
+        "responses": {"201": {"description": "Created"}, "400": {"description": "Invalid request"}, "409": {"description": "Conflict"}}
+      }
+    },
+    "/students/{id}": {
+      "get": {
+        "tags": ["students"],
+        "summary": "Get a student",
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}],
+        "responses": {"200": {"description": "Success"}, "404": {"description": "Not found"}}
+      }
+    },
+    "/enrollments": {
+      "get": {
+        "tags": ["enrollments"],
+        "summary": "List enrollments",
+        "responses": {"200": {"description": "Success"}}
+      },
+      "post": {
+        "tags": ["enrollments"],
+        "summary": "Enroll a student in a course",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {
+            "schema": {"type": "object", "properties": {"student_id": {"type": "integer"}, "course_id": {"type": "integer"}}, "required": ["student_id", "course_id"]},
+            "example": {"student_id": 1, "course_id": 2}
+          }}
+        },
+        "responses": {"201": {"description": "Created"}, "400": {"description": "Invalid request"}, "409": {"description": "Conflict"}}
+      }
+    },
+    "/enrollments/{id}": {
+      "delete": {
+        "tags": ["enrollments"],
+        "summary": "Drop an enrollment",
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}],
+        "responses": {"200": {"description": "Success"}, "404": {"description": "Not found"}}
+      }
+    },
+    "/enrollments/{id}/progress": {
+      "patch": {
+        "tags": ["enrollments"],
+        "summary": "Update progress",
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {
+            "schema": {"type": "object", "properties": {"progress": {"type": "integer"}}, "required": ["progress"]},
+            "example": {"progress": 50}
+          }}
+        },
+        "responses": {"200": {"description": "Success"}, "400": {"description": "Invalid request"}, "404": {"description": "Not found"}}
+      }
+    }
+  }
+}

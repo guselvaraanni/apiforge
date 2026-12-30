@@ -261,7 +261,7 @@ Work on one sub-phase, check it, commit it, then move on.
 - [x] 2.3 ShopEasy orders
 - [x] 2.4 MediCare doctors and appointments
 - [x] 2.5 LearnHub courses, students and enrollments
-- [ ] 2.6 OpenAPI file for each demo app
+- [x] 2.6 OpenAPI file for each demo app
 
 ### Phase 3: Client apps and endpoints
 - [ ] 3.1 ClientApp model and migration
