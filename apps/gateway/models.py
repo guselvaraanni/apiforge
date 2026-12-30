@@ -4,7 +4,7 @@ from django.db import models
 
 class RateLimitConfiguration(models.Model):
     application = models.OneToOneField(
-        "applications.DeveloperApplication",
+        "applications.Consumer",
         on_delete=models.CASCADE,
         related_name="rate_limit",
     )
@@ -33,7 +33,7 @@ class APIRequestCounter(models.Model):
         HOUR = "hour", "Hour"
 
     application = models.ForeignKey(
-        "applications.DeveloperApplication",
+        "applications.Consumer",
         on_delete=models.CASCADE,
         related_name="request_counters",
     )

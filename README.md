@@ -2,7 +2,7 @@
 
 APIForge is a shared API gateway and dashboard for companies that offer APIs to their customers. It handles API keys, access control, rate limits and request logs in one place.
 
-> **Version 2 is in progress.** The sections down to [Roadmap](#roadmap) describe what we are building. The [current version](#current-version-v1) below them is what runs today.
+> **Version 2 is in progress.** The sections down to [Roadmap](#roadmap) describe what we are building. The [old version](#current-version-v1) below them describes v1. Its features are being replaced, so some of those steps no longer work.
 
 ## The problem we are solving
 

@@ -274,7 +274,7 @@ Work on one sub-phase, check it, commit it, then move on.
 - [x] 3.8 Sync endpoints after changes
 
 ### Phase 4: Consumers and keys
-- [ ] 4.1 Turn applications into consumers of a client app
+- [x] 4.1 Turn applications into consumers of a client app
 - [ ] 4.2 API to manage consumers
 - [ ] 4.3 Replace the approval workflow with service access
 - [ ] 4.4 Link API keys to consumers

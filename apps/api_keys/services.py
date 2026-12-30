@@ -7,7 +7,6 @@ from apps.api_access.models import ApplicationAPIAccess
 from apps.api_keys.crypto import display_prefix, generate_raw_api_key, hash_api_key
 from apps.api_keys.exceptions import APIKeyError
 from apps.api_keys.models import APIKey
-from apps.applications.models import DeveloperApplication
 
 logger = logging.getLogger("apiforge")
 
@@ -24,7 +23,7 @@ def application_has_approved_api(application):
 
 
 def generate_api_key(*, application, name, expires_at=None):
-    if application.status != DeveloperApplication.Status.ACTIVE:
+    if not application.is_active:
         raise APIKeyError(
             "Inactive applications cannot generate API keys.",
             code="application_inactive",
@@ -85,7 +84,7 @@ def regenerate_api_key(api_key, expires_at=KEEP_EXPIRATION):
             "Revoked API keys cannot be regenerated.",
             code="api_key_revoked",
         )
-    if api_key.application.status != DeveloperApplication.Status.ACTIVE:
+    if not api_key.application.is_active:
         raise APIKeyError(
             "Inactive applications cannot regenerate API keys.",
             code="application_inactive",
@@ -127,7 +126,7 @@ def validate_api_key(raw_key):
 
     key_hash = hash_api_key(raw_key)
     try:
-        api_key = APIKey.objects.select_related("application", "application__owner").get(
+        api_key = APIKey.objects.select_related("application", "application__client_app").get(
             key_hash=key_hash
         )
     except APIKey.DoesNotExist as exc:
@@ -137,14 +136,14 @@ def validate_api_key(raw_key):
         raise APIKeyError("API key has been revoked.", code="api_key_revoked")
     if api_key.is_expired:
         raise APIKeyError("API key has expired.", code="api_key_expired")
-    if api_key.application.status != DeveloperApplication.Status.ACTIVE:
+    if not api_key.application.is_active:
         raise APIKeyError(
             "The application that owns this API key is inactive.",
             code="application_inactive",
         )
-    if not api_key.application.owner.is_active:
+    if not api_key.application.client_app.is_active:
         raise APIKeyError(
-            "The developer account that owns this API key is disabled.",
-            code="owner_inactive",
+            "The client app for this API key is disabled.",
+            code="client_app_inactive",
         )
     return api_key

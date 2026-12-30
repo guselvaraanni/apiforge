@@ -17,7 +17,7 @@ from apps.api_access.services import (
     revoke_api_access,
 )
 from apps.api_registry.models import RegisteredAPI
-from apps.applications.models import DeveloperApplication
+from apps.applications.models import Consumer
 from apps.applications.permissions import IsApplicationOwnerOrAdmin
 from apps.developers.permissions import CanManageOrReadOnly, IsSuperAdmin
 from config.openapi import error_responses
@@ -35,7 +35,7 @@ def workflow_error_response(exc):
 
 def get_owned_application(request, application_id):
     application = get_object_or_404(
-        DeveloperApplication.objects.select_related("owner"),
+        Consumer.objects.all(),
         pk=application_id,
     )
     permission = IsApplicationOwnerOrAdmin()
@@ -176,7 +176,7 @@ class ApplicationPermissionRevokeView(APIView):
         },
     )
     def post(self, request, application_id, api_id):
-        application = get_object_or_404(DeveloperApplication, pk=application_id)
+        application = get_object_or_404(Consumer, pk=application_id)
         registered_api = get_object_or_404(RegisteredAPI, pk=api_id)
         try:
             access = revoke_api_access(

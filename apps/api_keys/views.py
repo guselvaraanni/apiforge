@@ -18,7 +18,7 @@ from apps.api_keys.services import (
     regenerate_api_key,
     revoke_api_key,
 )
-from apps.applications.models import DeveloperApplication
+from apps.applications.models import Consumer
 from apps.applications.permissions import IsApplicationOwnerOrAdmin
 from apps.developers.permissions import CanManageOrReadOnly
 from config.openapi import error_responses
@@ -36,7 +36,7 @@ def api_key_error_response(exc):
 
 def get_owned_application(request, application_id):
     application = get_object_or_404(
-        DeveloperApplication.objects.select_related("owner"),
+        Consumer.objects.all(),
         pk=application_id,
     )
     permission = IsApplicationOwnerOrAdmin()
@@ -55,7 +55,7 @@ def get_owned_application(request, application_id):
 
 def get_owned_key(request, key_id):
     api_key = get_object_or_404(
-        APIKey.objects.select_related("application", "application__owner"),
+        APIKey.objects.select_related("application", "application__client_app"),
         pk=key_id,
     )
     permission = IsApplicationOwnerOrAdmin()

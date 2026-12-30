@@ -5,7 +5,8 @@ from rest_framework.test import APIClient
 from apps.api_access.models import ApplicationAPIAccess
 from apps.api_keys.services import generate_api_key
 from apps.api_registry.models import RegisteredAPI
-from apps.applications.models import DeveloperApplication
+from apps.applications.models import Consumer
+from apps.client_apps.models import ClientApp
 from apps.developers.models import Developer
 from apps.developers.services import issue_token_pair
 
@@ -65,7 +66,11 @@ def admin_client(admin_user):
 
 @pytest.fixture
 def application(developer):
-    return DeveloperApplication.objects.create(owner=developer, name="Test App")
+    # Old v1 tests still call a consumer an "application".
+    app = ClientApp.objects.create(name="ShopEasy", slug="shopeasy", target="shopeasy")
+    developer.client_app = app
+    developer.save()
+    return Consumer.objects.create(client_app=app, name="Test", email="test@example.com")
 
 
 @pytest.fixture

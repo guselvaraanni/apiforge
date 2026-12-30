@@ -3,7 +3,7 @@ from django.db import models
 
 class APIUsageLog(models.Model):
     application = models.ForeignKey(
-        "applications.DeveloperApplication",
+        "applications.Consumer",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,

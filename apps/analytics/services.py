@@ -70,7 +70,9 @@ def parse_time_range(query_params):
 def usage_queryset(*, user, start, end, application=None, registered_api=None):
     queryset = APIUsageLog.objects.filter(created_at__gte=start, created_at__lte=end)
     if not getattr(user, "is_super_admin", False):
-        queryset = queryset.filter(application__owner=user)
+        queryset = queryset.filter(
+            application__isnull=False, application__client_app_id=user.client_app_id
+        )
     if application is not None:
         queryset = queryset.filter(application=application)
     if registered_api is not None:

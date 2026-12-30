@@ -16,7 +16,7 @@ from apps.analytics.services import (
     usage_queryset,
 )
 from apps.api_registry.models import RegisteredAPI
-from apps.applications.models import DeveloperApplication
+from apps.applications.models import Consumer
 from apps.applications.permissions import IsApplicationOwnerOrAdmin
 from apps.developers.permissions import IsSuperAdmin
 from config.openapi import error_responses
@@ -67,7 +67,7 @@ class ApplicationAnalyticsView(APIView):
     )
     def get(self, request, application_id):
         application = get_object_or_404(
-            DeveloperApplication.objects.select_related("owner"),
+            Consumer.objects.all(),
             pk=application_id,
         )
         permission = IsApplicationOwnerOrAdmin()

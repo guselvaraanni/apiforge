@@ -25,8 +25,13 @@ def test_app_admin_permission(developer, other_developer):
     assert check(SimpleNamespace(user=other_developer), None) is False
 
 
-def test_viewer_can_read_but_not_write():
-    viewer = client_for(Developer.objects.create_user(email="viewer@example.com"))
-    assert viewer.get("/api/v1/applications").status_code == 200
-    response = viewer.post("/api/v1/applications", {"name": "My App"}, format="json")
+def test_viewer_can_read_but_not_write(application):
+    viewer = client_for(
+        Developer.objects.create_user(
+            email="viewer@example.com", client_app=application.client_app
+        )
+    )
+    url = f"/api/v1/client-apps/{application.client_app_id}/services"
+    assert viewer.get(url).status_code == 200
+    response = viewer.post(url, {"name": "Orders", "prefix": "orders"}, format="json")
     assert response.status_code == 403

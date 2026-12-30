@@ -19,5 +19,5 @@ def authenticate_api_key(request):
     try:
         return validate_api_key(raw_key)
     except APIKeyError as exc:
-        status_code = 403 if exc.code in {"application_inactive", "owner_inactive"} else 401
+        status_code = 403 if exc.code in {"application_inactive", "client_app_inactive"} else 401
         raise GatewayError(exc.message, code=exc.code, status_code=status_code) from exc

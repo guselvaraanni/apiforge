@@ -158,7 +158,6 @@ SPECTACULAR_SETTINGS = {
         }
     },
     "ENUM_NAME_OVERRIDES": {
-        "ApplicationStatusEnum": "apps.applications.models.DeveloperApplication.Status",
         "AccessStatusEnum": "apps.api_access.models.ApplicationAPIAccess.Status",
     },
 }

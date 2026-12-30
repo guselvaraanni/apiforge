@@ -1,10 +1,10 @@
 from django.contrib import admin
 
-from apps.applications.models import DeveloperApplication
+from apps.applications.models import Consumer
 
 
-@admin.register(DeveloperApplication)
-class DeveloperApplicationAdmin(admin.ModelAdmin):
-    list_display = ("name", "owner", "status", "created_at")
-    list_filter = ("status",)
-    search_fields = ("name", "owner__email")
+@admin.register(Consumer)
+class ConsumerAdmin(admin.ModelAdmin):
+    list_display = ("name", "email", "client_app", "is_active", "created_at")
+    list_filter = ("client_app", "is_active")
+    search_fields = ("name", "email")

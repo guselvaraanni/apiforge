@@ -4,20 +4,16 @@ from apps.api_keys.crypto import hash_api_key
 from apps.api_keys.exceptions import APIKeyError
 from apps.api_keys.models import APIKey
 from apps.api_keys.services import regenerate_api_key, validate_api_key
-from apps.applications.models import DeveloperApplication
+from apps.applications.models import Consumer
+from apps.client_apps.models import ClientApp
 
 pytestmark = pytest.mark.django_db
 
 
-def test_create_application(dev_client, developer):
-    response = dev_client.post("/api/v1/applications", {"name": "My App"}, format="json")
-    assert response.status_code == 201
-    assert response.json()["owner_id"] == developer.id
-
-
-def test_cannot_see_other_users_application(dev_client, other_developer):
-    other_app = DeveloperApplication.objects.create(owner=other_developer, name="Theirs")
-    assert dev_client.get(f"/api/v1/applications/{other_app.id}").status_code == 403
+def test_cannot_see_other_apps_consumer(dev_client, application):
+    other = ClientApp.objects.create(name="MediCare", slug="medicare", target="medicare")
+    theirs = Consumer.objects.create(client_app=other, name="Theirs", email="t@example.com")
+    assert dev_client.get(f"/api/v1/applications/{theirs.id}/keys").status_code == 403
 
 
 def test_admin_approves_access(dev_client, admin_client, application, products_api):

@@ -5,13 +5,12 @@ from django.utils import timezone
 
 from apps.api_access.exceptions import AccessWorkflowError
 from apps.api_access.models import ApplicationAPIAccess
-from apps.applications.models import DeveloperApplication
 
 logger = logging.getLogger("apiforge")
 
 
 def application_has_approved_access(application, registered_api):
-    if application.status != DeveloperApplication.Status.ACTIVE:
+    if not application.is_active:
         return False
     if not registered_api.is_active:
         return False
@@ -23,7 +22,7 @@ def application_has_approved_access(application, registered_api):
 
 
 def request_api_access(*, application, registered_api):
-    if application.status != DeveloperApplication.Status.ACTIVE:
+    if not application.is_active:
         raise AccessWorkflowError(
             "Inactive applications cannot request API access.",
             code="application_inactive",

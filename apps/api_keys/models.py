@@ -4,7 +4,7 @@ from django.utils import timezone
 
 class APIKey(models.Model):
     application = models.ForeignKey(
-        "applications.DeveloperApplication",
+        "applications.Consumer",
         on_delete=models.CASCADE,
         related_name="api_keys",
     )
