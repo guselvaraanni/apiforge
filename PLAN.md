@@ -304,7 +304,7 @@ Work on one sub-phase, check it, commit it, then move on.
 
 ### Phase 8: Dashboard
 - [x] 8.1 Base layout, styles and API helper
-- [ ] 8.2 Login page and role-based menu
+- [x] 8.2 Login page and role-based menu
 - [ ] 8.3 Client apps page
 - [ ] 8.4 Users page
 - [ ] 8.5 Services and endpoints page

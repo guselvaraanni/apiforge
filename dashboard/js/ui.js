@@ -18,6 +18,8 @@ export function el(tag, attributes = {}, ...children) {
 export function showPage(title, ...content) {
   document.title = `${title} | APIForge`;
   document.getElementById("page-title").textContent = title;
+  const note = document.getElementById("page-note");
+  if (note) note.textContent = title === "Overview" ? "Live numbers from the last 7 days" : "Gateway control center";
   document.getElementById("page").replaceChildren(...content);
 }
 

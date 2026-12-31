@@ -9,15 +9,35 @@
   <script type="module" src="/dashboard/js/app.js"></script>
 </head>
 <body>
-  <div class="layout">
+  <div id="login-screen" class="login-screen" hidden>
+    <form id="login-form" class="card login-card">
+      <p class="login-brand">APIForge</p>
+      <h1>Welcome back</h1>
+      <p class="muted">Sign in to monitor client apps, keys and traffic.</p>
+      <p id="login-error" class="alert alert-error" hidden></p>
+      <label class="field">Login
+        <input id="email" name="email" type="text" autocomplete="username" required>
+      </label>
+      <label class="field">Password
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+      </label>
+      <button type="submit" class="button">Log in</button>
+    </form>
+  </div>
+
+  <div id="app-screen" class="layout" hidden>
     <aside class="sidebar">
-      <a class="brand" href="/dashboard/">APIForge</a>
+      <a class="brand" href="#overview"><span class="brand-mark">AF</span>APIForge</a>
       <nav id="menu" class="menu" aria-label="Main"></nav>
     </aside>
 
     <div class="main">
       <header class="topbar">
-        <h1 id="page-title">Dashboard</h1>
+        <div>
+          <h1 id="page-title">Dashboard</h1>
+          <p id="page-note" class="muted page-note">Gateway control center</p>
+        </div>
+        <div id="account" class="row"></div>
       </header>
       <div id="message" role="status" hidden></div>
       <main id="page" class="page"></main>

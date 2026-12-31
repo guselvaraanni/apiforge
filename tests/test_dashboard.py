@@ -8,7 +8,8 @@ from dashboard.views import ROOT
 
 def test_dashboard_is_served(client):
     assert client.get("/").url == "/dashboard/"
-    assert b"APIForge" in b"".join(client.get("/dashboard/").streaming_content)
+    page = b"".join(client.get("/dashboard/").streaming_content)
+    assert b"APIForge" in page and b"login-form" in page
 
     script = client.get("/dashboard/js/api.js")
     assert script["Content-Type"].startswith("text/javascript")
